@@ -48,6 +48,17 @@ final poShortcuts = [
     },
     'color': Colors.purple.shade700,
   },
+  {
+    'icon': Icons.payment,
+    'label': '결제',
+    'onTap': (BuildContext cxt) {
+      // Navigator.push(
+      //   cxt,
+      //   MaterialPageRoute(builder: (_) => const StckListScreen()),
+      // );
+    },
+    'color': Colors.orange.shade700,
+  },
 ];
 
 final soShortcuts = [

@@ -1,6 +1,7 @@
 import 'package:aetteullo_idst/constants/constants.dart';
 import 'package:aetteullo_idst/function/device_utils.dart';
 import 'package:aetteullo_idst/function/dialog_utils.dart';
+import 'package:aetteullo_idst/screen/home/home_screen.dart';
 import 'package:aetteullo_idst/service/dio_service.dart';
 import 'package:aetteullo_idst/service/fcm_service.dart';
 import 'package:dio/dio.dart';
@@ -105,11 +106,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
       // 5) 홈 화면으로 이동
       if (!mounted) return;
-      // Navigator.pushAndRemoveUntil(
-      //   context,
-      //   MaterialPageRoute(builder: (_) => const HomeScreen()),
-      //   (route) => false,
-      // );
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        (route) => false,
+      );
     } on DioException catch (e) {
       debugPrint('$e');
       // 로그인 자체 실패
