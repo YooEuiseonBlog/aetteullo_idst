@@ -1,13 +1,21 @@
+import 'package:aetteullo_idst/observer/route_observer.dart';
+import 'package:aetteullo_idst/screen/deli/req/reg_deli_1_screen.dart';
+import 'package:aetteullo_idst/screen/deli/req/req_deli_dtl_screen.dart';
+import 'package:aetteullo_idst/service/deli_service.dart';
+import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
+import 'package:aetteullo_idst/widget/card/deli_card.dart';
+import 'package:aetteullo_idst/widget/filterbar/date_filter_bar.dart';
+import 'package:aetteullo_idst/widget/naviagtionbar/mobile_bottom_navigation_bar.dart';
 import 'package:flutter/material.dart';
 
-class ReqDeliListScreen extends StatefulWidget {
-  const ReqDeliListScreen({super.key});
+class ReqDeliScreen extends StatefulWidget {
+  const ReqDeliScreen({super.key});
 
   @override
-  State<ReqDeliListScreen> createState() => _ReqDeliListScreenState();
+  State<ReqDeliScreen> createState() => _ReqDeliScreenState();
 }
 
-class _ReqDeliListScreenState extends State<ReqDeliListScreen> with RouteAware {
+class _ReqDeliScreenState extends State<ReqDeliScreen> with RouteAware {
   List<Map<String, dynamic>> _deliList = [];
   final DeliService _deliService = DeliService();
   DateTime? _selectedDate;
@@ -85,7 +93,7 @@ class _ReqDeliListScreenState extends State<ReqDeliListScreen> with RouteAware {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const RegDeliScreen(),
+                        builder: (_) => const RegDeli1Screen(),
                         settings: const RouteSettings(name: 'regDeli'),
                       ),
                     );
@@ -117,8 +125,7 @@ class _ReqDeliListScreenState extends State<ReqDeliListScreen> with RouteAware {
                         await Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) =>
-                                ReqDeliListDtlScreen(deliMap: deliMap),
+                            builder: (_) => ReqDeliDtlScreen(deliMap: deliMap),
                           ),
                         );
                         await _loadDeliList();
@@ -131,7 +138,7 @@ class _ReqDeliListScreenState extends State<ReqDeliListScreen> with RouteAware {
           ],
         ),
       ),
-      bottomNavigationBar: const CustomBottomNavigationBar(),
+      bottomNavigationBar: const MobileBottomNavigationBar(),
     );
   }
 }

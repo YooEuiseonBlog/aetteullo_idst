@@ -3,7 +3,14 @@ import 'package:aetteullo_idst/firebase_options.dart';
 import 'package:aetteullo_idst/observer/route_observer.dart';
 import 'package:aetteullo_idst/provider/app_state_provider.dart';
 import 'package:aetteullo_idst/provider/user_provider.dart';
+import 'package:aetteullo_idst/screen/deli/req/req_deli_screen.dart';
+import 'package:aetteullo_idst/screen/deli/res/res_deli_screen.dart';
+import 'package:aetteullo_idst/screen/home/home_screen.dart';
 import 'package:aetteullo_idst/screen/login/login_screen.dart';
+import 'package:aetteullo_idst/screen/mypage/my_page_screen.dart';
+import 'package:aetteullo_idst/screen/po/po_screen.dart';
+import 'package:aetteullo_idst/screen/so/so_screen.dart';
+import 'package:aetteullo_idst/screen/stck/stck_screen.dart';
 import 'package:aetteullo_idst/service/notification_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -144,13 +151,14 @@ class MainApp extends StatelessWidget {
         navigatorObservers: [routeObserver],
         home: homePage, // 자동로그인 분기 반영
         routes: {
-          '/login': (context) => const LoginScreen(),
-          // '/home': (context) => const HomeScreen(),
-          // '/mypage': (context) => const MyPageScreen(),
-          // '/po': (context) => const OrderScreen(),
-          // '/so': (context) => const SoScreen(),
-          // '/deli': (context) => const ReqDeliListScreen(),
-          // '/chat': (context) => const ChatRoomScreen(),
+          '/login': (_) => const LoginScreen(),
+          '/home': (_) => const HomeScreen(),
+          '/po': (_) => const PoScreen(),
+          '/so': (_) => const SoScreen(),
+          '/mypage': (_) => MyPageScreen(),
+          '/stck': (_) => StckScreen(),
+          '/deli/req': (_) => const ReqDeliScreen(),
+          '/deli/res': (_) => const ResDeliScreen(),
         },
       ),
     );
