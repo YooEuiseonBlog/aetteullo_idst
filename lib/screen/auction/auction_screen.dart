@@ -104,7 +104,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
                     mnfct: item['mnfct'],
                     origin: item['origin'],
                     image: item['image1'],
-                    onTap: () => _showAuctionModal(item: item),
+                    onPressed: () => _showAuctionModal(item: item),
                   );
                 },
               ),

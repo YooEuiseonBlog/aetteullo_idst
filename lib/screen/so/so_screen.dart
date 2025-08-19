@@ -25,6 +25,7 @@ class _SoScreenState extends State<SoScreen> {
   @override
   void initState() {
     super.initState();
+
     _loadSoList();
   }
 

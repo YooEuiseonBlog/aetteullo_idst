@@ -10,6 +10,7 @@ class AuctionCard extends StatelessWidget {
   final String? origin;
   final String? image;
   final VoidCallback? onTap;
+  final VoidCallback? onPressed;
 
   const AuctionCard({
     super.key,
@@ -20,6 +21,7 @@ class AuctionCard extends StatelessWidget {
     this.origin,
     this.image,
     this.onTap,
+    this.onPressed,
   });
 
   String formatCurrency(num amount) {
@@ -122,7 +124,7 @@ class AuctionCard extends StatelessWidget {
                         foregroundColor: Colors.white,
                         textStyle: const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      onPressed: onTap,
+                      onPressed: onPressed,
                       child: const Text('구매'),
                     ),
                   ),
