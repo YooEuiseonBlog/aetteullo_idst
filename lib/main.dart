@@ -3,11 +3,15 @@ import 'package:aetteullo_idst/firebase_options.dart';
 import 'package:aetteullo_idst/observer/route_observer.dart';
 import 'package:aetteullo_idst/provider/app_state_provider.dart';
 import 'package:aetteullo_idst/provider/user_provider.dart';
+import 'package:aetteullo_idst/screen/auction/auction_screen.dart';
+import 'package:aetteullo_idst/screen/chat/chat_room_screen.dart';
 import 'package:aetteullo_idst/screen/deli/req/req_deli_screen.dart';
 import 'package:aetteullo_idst/screen/deli/res/res_deli_screen.dart';
 import 'package:aetteullo_idst/screen/home/home_screen.dart';
 import 'package:aetteullo_idst/screen/login/login_screen.dart';
 import 'package:aetteullo_idst/screen/mypage/my_page_screen.dart';
+import 'package:aetteullo_idst/screen/outwh/out_wh_screen.dart';
+import 'package:aetteullo_idst/screen/po/po_list_screen.dart';
 import 'package:aetteullo_idst/screen/po/po_screen.dart';
 import 'package:aetteullo_idst/screen/so/so_screen.dart';
 import 'package:aetteullo_idst/screen/stck/stck_screen.dart';
@@ -154,7 +158,11 @@ class MainApp extends StatelessWidget {
           '/login': (_) => const LoginScreen(),
           '/home': (_) => const HomeScreen(),
           '/po': (_) => const PoScreen(),
+          '/poList': (_) => PoListScreen(),
           '/so': (_) => const SoScreen(),
+          '/auction': (_) => AuctionScreen(),
+          '/chat': (_) => ChatRoomScreen(),
+          '/outwh': (_) => OutWhScreen(),
           '/mypage': (_) => MyPageScreen(),
           '/stck': (_) => StckScreen(),
           '/deli/req': (_) => const ReqDeliScreen(),

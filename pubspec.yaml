@@ -47,6 +47,8 @@ dependencies:
   device_info_plus: ^11.5.0
   intl: ^0.20.2
   cached_network_image: ^3.4.1
+  web_socket_channel: ^3.0.3
+  launchdarkly_event_source_client: ^1.2.0
 
 dev_dependencies:
   flutter_test:
