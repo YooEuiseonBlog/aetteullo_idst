@@ -17,8 +17,11 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
   final double _height = 90;
-  late final PaymentService _paymentService;
-  List<Map<String, dynamic>> _paymentList = [];
+  final PaymentService _paymentService = PaymentService();
+  final List<Map<String, dynamic>> _paymentList = [];
+  Map<String, String> _partnerMap = {};
+  String? _selectPartner;
+
   double get _totRmnAmnt => _paymentList.fold(
     0.0,
     (acc, payment) => acc + (payment['rmnAmnt'] as double),
@@ -27,8 +30,7 @@ class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
   @override
   void initState() {
     super.initState();
-    _paymentService = PaymentService();
-    // _loadPaymentList();
+    _loadPurLdgrPartners();
   }
 
   @override
@@ -48,10 +50,10 @@ class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
     super.dispose();
   }
 
-  Future<void> _loadPaymentList() async {
-    var rawList = await _paymentService.selectPaymentList();
+  Future<void> _loadPurLdgrPartners() async {
+    final partnerMap = await _paymentService.selectPurLdgrPartners();
     setState(() {
-      _paymentList = rawList;
+      _partnerMap = partnerMap;
     });
   }
 
@@ -88,12 +90,29 @@ class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: Colors.green, width: 2),
                       ),
-                      child: DropdownButtonFormField(
+                      child: DropdownButtonFormField<String>(
                         iconEnabledColor: Colors.green,
                         iconDisabledColor: Colors.green,
-                        decoration: InputDecoration(border: InputBorder.none),
-                        items: [],
-                        onChanged: (val) {},
+
+                        decoration: InputDecoration(
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.only(left: 15),
+                        ),
+                        hint: Text('선택'),
+                        value: _selectPartner,
+                        items: _partnerMap.entries
+                            .map(
+                              (entry) => DropdownMenuItem<String>(
+                                value: entry.key,
+                                child: Text(entry.value),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (val) {
+                          setState(() {
+                            _selectPartner = val;
+                          });
+                        },
                       ),
                     ),
                   ),

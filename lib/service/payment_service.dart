@@ -3,12 +3,28 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 class PaymentService {
-  Future<List<Map<String, dynamic>>> selectPaymentList() async {
+  Future<List<Map<String, dynamic>>> selectPurLdgrList({
+    required String partnerCd,
+  }) async {
     try {
-      final rawList = await DioCookieClient.http.get<List<dynamic>>(
-        '/mobile/payment',
+      final resp = await DioCookieClient.http.get<List<dynamic>>(
+        '/mobile/idst/payment',
+        queryParameters: <String, dynamic>{'partnerCd': partnerCd},
       );
-      return (rawList.data ?? []).cast<Map<String, dynamic>>();
+      return (resp.data ?? []).cast<Map<String, dynamic>>();
+    } on DioException catch (e) {
+      debugPrint('error: $e');
+      rethrow;
+    }
+  }
+
+  Future<Map<String, String>> selectPurLdgrPartners() async {
+    try {
+      final resp = await DioCookieClient.http.get<Map<String, dynamic>>(
+        '/mobile/idst/payment/partner',
+      );
+
+    return Map<String, String>.from(resp.data ?? {});
     } on DioException catch (e) {
       debugPrint('error: $e');
       rethrow;
