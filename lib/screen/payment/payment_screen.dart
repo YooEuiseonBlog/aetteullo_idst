@@ -42,7 +42,7 @@ class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
 
   @override
   void didPopNext() {
-    // _loadPaymentList();
+    _loadPurLdgrList();
   }
 
   @override
