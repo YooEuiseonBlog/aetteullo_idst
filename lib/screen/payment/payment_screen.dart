@@ -5,6 +5,7 @@ import 'package:aetteullo_idst/screen/payment/submit_payment_screen.dart';
 import 'package:aetteullo_idst/service/payment_service.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
 import 'package:aetteullo_idst/widget/naviagtionbar/mobile_bottom_navigation_bar.dart';
+import 'package:aetteullo_idst/widget/nodata/no_data.dart';
 import 'package:flutter/material.dart';
 
 class PaymentScreen extends StatefulWidget {
@@ -27,7 +28,7 @@ class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
   void initState() {
     super.initState();
     _paymentService = PaymentService();
-    _loadPaymentList();
+    // _loadPaymentList();
   }
 
   @override
@@ -38,7 +39,7 @@ class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
 
   @override
   void didPopNext() {
-    _loadPaymentList();
+    // _loadPaymentList();
   }
 
   @override
@@ -62,9 +63,53 @@ class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         child: Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 15),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  Flexible(
+                    fit: FlexFit.tight,
+                    child: Text(
+                      '판매사',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  Flexible(
+                    flex: 3,
+                    fit: FlexFit.tight,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.green, width: 2),
+                      ),
+                      child: DropdownButtonFormField(
+                        iconEnabledColor: Colors.green,
+                        iconDisabledColor: Colors.green,
+                        decoration: InputDecoration(border: InputBorder.none),
+                        items: [],
+                        onChanged: (val) {},
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 10),
+            Divider(thickness: 2),
+            SizedBox(height: 10),
             Expanded(
               child: Builder(
                 builder: (context) {
+                  if (_paymentList.isEmpty) {
+                    return NoData();
+                  }
+
                   return ListView.builder(
                     padding: EdgeInsets.only(bottom: _height),
                     itemCount: _paymentList.length,
@@ -191,18 +236,23 @@ class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
           ),
           const Spacer(),
           InkWell(
-            onTap: () async {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => SubmitPaymentScreen(payments: _paymentList),
-                ),
-              );
-            },
+            onTap: _totRmnAmnt > 0
+                ? () async {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            SubmitPaymentScreen(payments: _paymentList),
+                      ),
+                    );
+                  }
+                : null,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: Colors.green, // 버튼 색상과 통일
+                color: _totRmnAmnt > 0
+                    ? Colors.green
+                    : Colors.grey, // 버튼 색상과 통일
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(

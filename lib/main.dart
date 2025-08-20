@@ -11,6 +11,7 @@ import 'package:aetteullo_idst/screen/home/home_screen.dart';
 import 'package:aetteullo_idst/screen/login/login_screen.dart';
 import 'package:aetteullo_idst/screen/mypage/my_page_screen.dart';
 import 'package:aetteullo_idst/screen/outwh/out_wh_screen.dart';
+import 'package:aetteullo_idst/screen/payment/payment_screen.dart';
 import 'package:aetteullo_idst/screen/po/po_list_screen.dart';
 import 'package:aetteullo_idst/screen/po/po_screen.dart';
 import 'package:aetteullo_idst/screen/so/so_screen.dart';
@@ -167,6 +168,7 @@ class MainApp extends StatelessWidget {
           '/stck': (_) => StckScreen(),
           '/deli/req': (_) => const ReqDeliScreen(),
           '/deli/res': (_) => const ResDeliScreen(),
+          '/payment': (_) => PaymentScreen(),
         },
       ),
     );

@@ -30,9 +30,9 @@ final poShortcuts = [
   },
   {
     'icon': Icons.payment,
-    'label': '결제',
+    'label': '결제관리',
     'onTap': (BuildContext cxt) {
-      debugPrint('수주관리 tapped');
+      debugPrint('결제관리 tapped');
       Navigator.pushNamed(cxt, '/payment');
     },
     'color': Colors.orange.shade700,
