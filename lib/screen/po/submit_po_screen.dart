@@ -378,7 +378,7 @@ class _SubmitPoScreenState extends State<SubmitPoScreen> {
                         children: [
                           const Text('구매처'),
                           Text(
-                            '${poItem['industNm']}',
+                            '${poItem['partnerNm']}',
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,

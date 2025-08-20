@@ -44,6 +44,7 @@ class _ResDeliDtlScreenState extends State<ResDeliDtlScreen> {
       );
       setState(() {
         item['fixYn'] = 'Y';
+        item['rtnQty'] = item['deliQty'] - item['fixQty'];
       });
     } catch (e) {
       debugPrint('error 발생: $e');
@@ -434,7 +435,7 @@ class _ResDeliDtlScreenState extends State<ResDeliDtlScreen> {
                     ),
                     onPressed: () => _submitFix(
                       deliCd: widget.deliMap['deliCd'],
-                      partnerCd: widget.deliMap['partnerCd'],
+                      partnerCd: widget.deliMap['industCd'],
                       item: item,
                     ),
                     child: const Text('확정'),
