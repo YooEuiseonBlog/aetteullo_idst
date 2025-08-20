@@ -18,9 +18,10 @@ class PaymentScreen extends StatefulWidget {
 class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
   final double _height = 90;
   final PaymentService _paymentService = PaymentService();
-  final List<Map<String, dynamic>> _paymentList = [];
+  List<Map<String, dynamic>> _paymentList = [];
   Map<String, String> _partnerMap = {};
-  String? _selectPartner;
+  String? _selectPartnerCd;
+  bool _isLoading = false;
 
   double get _totRmnAmnt => _paymentList.fold(
     0.0,
@@ -48,6 +49,28 @@ class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
   void dispose() {
     routeObserver.unsubscribe(this);
     super.dispose();
+  }
+
+  Future<void> _loadPurLdgrList() async {
+    if (_isLoading) return;
+    if (_selectPartnerCd == null) return;
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final rawList = await _paymentService.selectPurLdgrList(
+        partnerCd: _selectPartnerCd!,
+      );
+      setState(() {
+        _paymentList = rawList;
+      });
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   Future<void> _loadPurLdgrPartners() async {
@@ -93,25 +116,32 @@ class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
                       child: DropdownButtonFormField<String>(
                         iconEnabledColor: Colors.green,
                         iconDisabledColor: Colors.green,
-
                         decoration: InputDecoration(
                           border: InputBorder.none,
                           contentPadding: EdgeInsets.only(left: 15),
                         ),
                         hint: Text('선택'),
-                        value: _selectPartner,
+                        value: _selectPartnerCd,
                         items: _partnerMap.entries
                             .map(
                               (entry) => DropdownMenuItem<String>(
                                 value: entry.key,
-                                child: Text(entry.value),
+                                child: Text(
+                                  entry.value,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.green.shade700,
+                                  ),
+                                ),
                               ),
                             )
                             .toList(),
                         onChanged: (val) {
                           setState(() {
-                            _selectPartner = val;
+                            _selectPartnerCd = val;
                           });
+
+                          _loadPurLdgrList();
                         },
                       ),
                     ),
@@ -121,10 +151,39 @@ class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
             ),
             SizedBox(height: 10),
             Divider(thickness: 2),
-            SizedBox(height: 10),
+            SizedBox(height: 15),
             Expanded(
               child: Builder(
                 builder: (context) {
+                  if (_isLoading) {
+                    return Center(child: CircularProgressIndicator());
+                  }
+
+                  if (_selectPartnerCd == null) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center, // 수직 중앙
+                        crossAxisAlignment: CrossAxisAlignment.center, // 수평 중앙
+                        children: [
+                          Icon(
+                            Icons.ads_click_outlined,
+                            size: 50,
+                            color: Colors.grey,
+                          ),
+                          const SizedBox(height: 10),
+                          const Text(
+                            '판매사를 선택해주세요.',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFFBDC0C4),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
                   if (_paymentList.isEmpty) {
                     return NoData();
                   }
@@ -162,6 +221,10 @@ class _PaymentScreenState extends State<PaymentScreen> with RouteAware {
     return Card(
       color: Colors.white,
       elevation: 3,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(10),
+      ),
       margin: const EdgeInsets.only(bottom: 15),
       child: InkWell(
         onTap: () => Navigator.push(
