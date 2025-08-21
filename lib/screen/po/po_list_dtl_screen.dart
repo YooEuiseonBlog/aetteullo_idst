@@ -1,10 +1,14 @@
+import 'package:aetteullo_idst/function/color_utils.dart';
 import 'package:aetteullo_idst/function/format_utils.dart';
+import 'package:aetteullo_idst/provider/app_state_provider.dart';
+import 'package:aetteullo_idst/service/po_service.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
 import 'package:aetteullo_idst/widget/button/gradient_button.dart';
 import 'package:aetteullo_idst/widget/image/custom_cached_network_image.dart';
 import 'package:aetteullo_idst/widget/naviagtionbar/mobile_bottom_navigation_bar.dart';
 import 'package:aetteullo_idst/widget/section/expandable_section.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class PoListDtlScreen extends StatefulWidget {
   final Map<String, dynamic> poMap;
@@ -17,30 +21,8 @@ class PoListDtlScreen extends StatefulWidget {
 class _PoListDtlScreenState extends State<PoListDtlScreen> {
   late Map<String, dynamic> _poMap;
   late List<Map<String, dynamic>> _items;
-
-  // so_h_stat (공통코드)
-  /// 0: 접수, 1: 수주확정, 2: 주문취소, 3: 주문거절
-  Color _getPoStatColor(String stat) {
-    return switch (stat) {
-      '0' => Colors.grey, // 접수
-      '1' => Colors.orange, // 발주 취소
-      '2' => Colors.red, // 벌주 거절
-      '3' => Colors.blue, // 부분 입고
-      '4' => Colors.green,
-      _ => Colors.black, // 기타
-    };
-  }
-
-  Color _getDeliStatColor(String stat) {
-    return switch (stat) {
-      '-1' => Colors.grey, // 상품 준비
-      '0' => Colors.blueGrey, // 배송 접수
-      '1' => Colors.purple, // 배송 접수 승인
-      '2' => Colors.blue, // 배송 중
-      '3' => Colors.green, // 배송 완료
-      _ => Colors.black, // 기타
-    };
-  }
+  late PoService _poService;
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -48,11 +30,41 @@ class _PoListDtlScreenState extends State<PoListDtlScreen> {
     // 위젯 파라미터를 상태 변수로 복사
     _poMap = Map<String, dynamic>.from(widget.poMap);
     _items = List<Map<String, dynamic>>.from(_poMap['items'] as List);
+    _poService = PoService();
   }
 
   @override
   void dispose() {
     super.dispose();
+  }
+
+  Future<void> _submitCancel() async {
+    final poStat = context.read<AppStateProvider>().state.comCodes['poStat'];
+    final poNo = _poMap['poNo'] as String?;
+    final statNm = poStat?.where((st) => st.key == '8').first.name;
+    if (poNo == null || _isLoading) return;
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await _poService.submitCancel(poNo: poNo);
+      setState(() {
+        _poMap['stat'] = '8';
+        _poMap['statNm'] = statNm;
+        _poMap['fixYn'] = 'Y';
+      });
+    } on Exception catch (e) {
+      debugPrint('err: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('발주 취소 중에 에러가 발생하였습니다.')));
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -114,7 +126,7 @@ class _PoListDtlScreenState extends State<PoListDtlScreen> {
                       getOrHyphen(_poMap['statNm']),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: _getPoStatColor(_poMap['stat']),
+                        color: getPoStatusColor(_poMap['stat']),
                       ),
                     ),
                   ),
@@ -125,7 +137,7 @@ class _PoListDtlScreenState extends State<PoListDtlScreen> {
                         getOrHyphen(_poMap['deliStatNm']),
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: _getDeliStatColor(_poMap['deliStat']),
+                          color: getDeliStatColor(_poMap['deliStat']),
                         ),
                       ),
                     ),
@@ -163,22 +175,39 @@ class _PoListDtlScreenState extends State<PoListDtlScreen> {
                 ],
               ),
               const SizedBox(height: 24),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: GradientButton(
-                        title: '뒤로가기',
-                        onTap: () {
-                          Navigator.pop(context);
-                        },
+              if (_poMap['stat'] == '0' && _poMap['fixYn'] != 'Y')
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: GradientButton(
+                          mode: ButtonMode.alert,
+                          title: '취소',
+                          onTap: _submitCancel,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                  ],
+                      const SizedBox(width: 10),
+                    ],
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: GradientButton(
+                          title: '뒤로가기',
+                          onTap: () {
+                            Navigator.pop(context);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),

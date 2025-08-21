@@ -1,14 +1,10 @@
 import 'package:flutter/material.dart';
 
 /// 버튼의 모드를 정의하는 enum
-enum ButtonMode {
-  success,
-  alert,
-  rest,
-}
+enum ButtonMode { success, alert, rest }
 
 class GradientButton extends StatelessWidget {
-  final String title;
+  final dynamic title;
   final VoidCallback? onTap;
   final double bordRadius;
   final ButtonMode mode; // mode 파라미터 추가
@@ -36,10 +32,7 @@ class GradientButton extends StatelessWidget {
       case ButtonMode.success:
       default:
         return const LinearGradient(
-          colors: [
-            Color(0XFF61D373),
-            Color(0XFF0CC277),
-          ],
+          colors: [Color(0XFF61D373), Color(0XFF0CC277)],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );
@@ -51,23 +44,23 @@ class GradientButton extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          vertical: 12,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
           color: mode == ButtonMode.rest ? Colors.grey : null,
           gradient: mode == ButtonMode.rest ? null : _buildGradient(),
           borderRadius: BorderRadius.circular(bordRadius),
         ),
         child: Center(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
+          child: title is String
+              ? Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                )
+              : title,
         ),
       ),
     );
