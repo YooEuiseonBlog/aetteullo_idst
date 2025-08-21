@@ -1,10 +1,13 @@
 import 'package:aetteullo_idst/function/format_utils.dart';
+import 'package:aetteullo_idst/provider/app_state_provider.dart';
+import 'package:aetteullo_idst/provider/model/app_state.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
 import 'package:aetteullo_idst/widget/button/gradient_button.dart';
 import 'package:aetteullo_idst/widget/image/custom_cached_network_image.dart';
 import 'package:aetteullo_idst/widget/naviagtionbar/mobile_bottom_navigation_bar.dart';
 import 'package:aetteullo_idst/widget/section/expandable_section.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class ReqDeliDtlScreen extends StatefulWidget {
   final Map<String, dynamic> deliMap;
@@ -16,10 +19,20 @@ class ReqDeliDtlScreen extends StatefulWidget {
 
 class _ReqDeliDtlScreenState extends State<ReqDeliDtlScreen> {
   final TextEditingController _rtnQtyCtrl = TextEditingController();
+  late Map<String, dynamic> _deliMap;
+  late List<ComCode> _deliStatList;
+  String? _selectedDeliStat;
+
+  bool get _enabled =>
+      _selectedDeliStat != null && _selectedDeliStat != _deliMap['stat'];
 
   @override
   void initState() {
     super.initState();
+    _deliMap = Map<String, dynamic>.from(widget.deliMap);
+    _deliStatList =
+        context.read<AppStateProvider>().state.comCodes['deliStat'] ?? [];
+    _selectedDeliStat = _deliMap['stat'];
   }
 
   @override
@@ -35,16 +48,6 @@ class _ReqDeliDtlScreenState extends State<ReqDeliDtlScreen> {
     return {'procRKey': procRKey, 'itemId': itemId};
   }
 
-  Color _getStatColor(String stat) {
-    return switch (stat) {
-      '0' => Colors.grey, // 배송 접수
-      '1' => Colors.orange, // 배송 접수 승인
-      '2' => Colors.red, // 배송 중
-      '3' => Colors.blue, // 배송완료
-      _ => Colors.black, // 기타
-    };
-  }
-
   Color _getDivColor(String div) {
     return switch (div) {
       '0' => Colors.green, // 일반
@@ -53,9 +56,11 @@ class _ReqDeliDtlScreenState extends State<ReqDeliDtlScreen> {
     };
   }
 
+  Future<void> _updateDeliStat() async {}
+
   @override
   Widget build(BuildContext context) {
-    final items = widget.deliMap['items'];
+    final items = _deliMap['items'];
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: Colors.white,
@@ -75,9 +80,9 @@ class _ReqDeliDtlScreenState extends State<ReqDeliDtlScreen> {
                 isExpanded: true,
                 children: [
                   InfoRow(
-                    label: '업체명',
+                    label: '구매업체 명',
                     value: Text(
-                      widget.deliMap['partnerNm'],
+                      _deliMap['partnerNm'],
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         color: Colors.black87,
@@ -87,58 +92,94 @@ class _ReqDeliDtlScreenState extends State<ReqDeliDtlScreen> {
                   InfoRow(
                     label: '배송코드',
                     value: Text(
-                      widget.deliMap['deliCd'],
+                      _deliMap['deliCd'],
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
                   InfoRow(
                     label: '송장번호',
                     value: Text(
-                      widget.deliMap['invcNo'],
+                      _deliMap['invcNo'],
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
                   InfoRow(
                     label: '배송일자',
                     value: Text(
-                      formatYyyyMMdd(widget.deliMap['deliDate'], '-'),
+                      formatYyyyMMdd(_deliMap['deliDate'], '-'),
                       style: const TextStyle(fontWeight: FontWeight.normal),
                     ),
                   ),
-                  InfoRow(label: '우편번호', value: widget.deliMap['endZipCd']),
-                  InfoRow(label: '주소', value: widget.deliMap['endAddr']),
-                  InfoRow(label: '상세주소', value: widget.deliMap['endAddrDtl']),
+                  InfoRow(label: '우편번호', value: _deliMap['endZipCd']),
+                  InfoRow(label: '주소', value: _deliMap['endAddr']),
+                  InfoRow(label: '상세주소', value: _deliMap['endAddrDtl']),
                   InfoRow(
                     label: '유형',
                     value: Text(
-                      getOrHyphen(widget.deliMap['deliDivNm']),
+                      getOrHyphen(_deliMap['deliDivNm']),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: _getDivColor(widget.deliMap['deliDiv']),
-                      ),
-                    ),
-                  ),
-                  InfoRow(
-                    label: '상태',
-                    value: Text(
-                      getOrHyphen(widget.deliMap['statNm']),
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: _getStatColor(widget.deliMap['stat']),
+                        color: _getDivColor(_deliMap['deliDiv']),
                       ),
                     ),
                   ),
                   InfoRow(
                     label: '배송비',
                     value: Text(
-                      getOrHyphen(
-                        '${formatCurrency(widget.deliMap['deliFee'])}원',
-                      ),
+                      getOrHyphen('${formatCurrency(_deliMap['deliFee'])}원'),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         color: Colors.blue,
                       ),
                     ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        '상태',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 150,
+                        child: DropdownButtonFormField(
+                          alignment: Alignment.centerRight,
+                          iconEnabledColor: Colors.green,
+                          iconDisabledColor: Colors.grey,
+                          dropdownColor: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          decoration: InputDecoration(border: InputBorder.none),
+                          hint: Text('선택'),
+                          isExpanded: true,
+                          value: _selectedDeliStat,
+                          items: _deliStatList
+                              .map(
+                                (stat) => DropdownMenuItem(
+                                  alignment: Alignment.centerRight,
+                                  value: stat.key,
+                                  child: Text(
+                                    stat.name,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.green,
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            setState(() {
+                              _selectedDeliStat = value;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -180,10 +221,9 @@ class _ReqDeliDtlScreenState extends State<ReqDeliDtlScreen> {
                   children: [
                     Expanded(
                       child: GradientButton(
-                        title: '뒤로가기',
-                        onTap: () {
-                          Navigator.pop(context);
-                        },
+                        mode: _enabled ? ButtonMode.success : ButtonMode.rest,
+                        title: '저장',
+                        onTap: _enabled ? _updateDeliStat : null,
                       ),
                     ),
                     const SizedBox(width: 10),

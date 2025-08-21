@@ -29,8 +29,16 @@ class GradientButton extends StatelessWidget {
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         );
+      case ButtonMode.rest:
+        return const LinearGradient(
+          colors: [
+            Color(0xFFB0B0B0), // 밝은 회색
+            Color(0xFF808080), // 진한 회색
+          ],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        );
       case ButtonMode.success:
-      default:
         return const LinearGradient(
           colors: [Color(0XFF61D373), Color(0XFF0CC277)],
           begin: Alignment.centerLeft,
