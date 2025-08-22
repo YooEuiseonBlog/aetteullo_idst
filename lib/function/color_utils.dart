@@ -53,3 +53,11 @@ Color getDeliStatColor(String stat) {
       return Colors.grey;
   }
 }
+
+Color getDeliDivColor(String div) {
+  return switch (div) {
+    '0' => Colors.green, // 일반
+    '1' => Colors.red, // 반품
+    _ => Colors.black, // 기타
+  };
+}

@@ -1,3 +1,4 @@
+import 'package:aetteullo_idst/function/color_utils.dart';
 import 'package:aetteullo_idst/function/format_utils.dart';
 import 'package:flutter/material.dart';
 
@@ -27,29 +28,11 @@ class DeliCard extends StatelessWidget {
     this.deliDiv = '0',
   });
 
-  Color _getStatColor(String stat) {
-    return switch (stat) {
-      '0' => Colors.grey, // 배송 접수
-      '1' => Colors.orange, // 배송 접수 승인
-      '2' => Colors.red, // 배송 중
-      '3' => Colors.blue, // 배송완료
-      _ => Colors.black, // 기타
-    };
-  }
-
-  Color _getDivColor(String div) {
-    return switch (div) {
-      '0' => Colors.green, // 일반
-      '1' => Colors.red, // 반품
-      _ => Colors.black, // 기타
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     final formattedDeliFee = formatCurrency(deliFee);
-    final statColor = _getStatColor(stat);
-    final divColor = _getDivColor(deliDiv);
+    final statColor = getDeliStatColor(stat);
+    final divColor = getDeliDivColor(deliDiv);
 
     return GestureDetector(
       onTap: onTap,
