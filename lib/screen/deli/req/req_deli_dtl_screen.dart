@@ -1,6 +1,7 @@
 import 'package:aetteullo_idst/function/format_utils.dart';
 import 'package:aetteullo_idst/provider/app_state_provider.dart';
 import 'package:aetteullo_idst/provider/model/app_state.dart';
+import 'package:aetteullo_idst/service/deli_service.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
 import 'package:aetteullo_idst/widget/button/gradient_button.dart';
 import 'package:aetteullo_idst/widget/image/custom_cached_network_image.dart';
@@ -22,9 +23,12 @@ class _ReqDeliDtlScreenState extends State<ReqDeliDtlScreen> {
   late Map<String, dynamic> _deliMap;
   late List<ComCode> _deliStatList;
   String? _selectedDeliStat;
+  bool _isLoading = false;
 
   bool get _enabled =>
       _selectedDeliStat != null && _selectedDeliStat != _deliMap['stat'];
+
+  final DeliService _deliService = DeliService();
 
   @override
   void initState() {
@@ -56,7 +60,37 @@ class _ReqDeliDtlScreenState extends State<ReqDeliDtlScreen> {
     };
   }
 
-  Future<void> _updateDeliStat() async {}
+  Future<void> _updateDeliStat() async {
+    if (_selectedDeliStat == null || _isLoading) return;
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // api 호출
+      await _deliService.updateDeliStat(
+        deliCd: _deliMap['deliCd'],
+        stat: _selectedDeliStat!,
+      );
+      setState(() {
+        _deliMap['stat'] = _selectedDeliStat;
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('배송 상태를 변경하였습니다.')));
+    } catch (e) {
+      debugPrint('err: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('배송 상태 변경 중에 에러가 발생하였습니다.')));
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

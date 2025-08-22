@@ -175,4 +175,19 @@ class DeliService {
       rethrow;
     }
   }
+
+  Future<void> updateDeliStat({
+    required String deliCd,
+    required String stat,
+  }) async {
+    try {
+      await DioCookieClient.http.put(
+        '/mobile/idst/deli/stat',
+        data: <String, dynamic>{'deliCd': deliCd, 'stat': stat},
+      );
+    } on DioException catch (e) {
+      debugPrint('err: $e');
+      rethrow;
+    }
+  }
 }
