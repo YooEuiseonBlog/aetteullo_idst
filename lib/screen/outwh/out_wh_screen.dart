@@ -19,6 +19,7 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   List<Map<String, dynamic>> _fixSoItems = [];
   final OutWhService _outWhService = OutWhService();
+  bool _isLoading = false;
   PersistentBottomSheetController? _sheetController;
   double _sheetHeight = 0;
 
@@ -53,6 +54,10 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
   }
 
   Future<void> _loadFixSoItems() async {
+    if (_isLoading) return;
+    setState(() {
+      _isLoading = true;
+    });
     try {
       // 선택된 날짜(_selectedDate)를 soDate 파라미터로 넘깁니다.
       final fixSoItems = await _outWhService.selectFixSoItemList();
@@ -67,6 +72,10 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
           const SnackBar(content: Text('데이터를 가져오는 중에 에러가 발생했습니다.')),
         );
       }
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
@@ -174,6 +183,8 @@ class _OutWhScreenState extends State<OutWhScreen> with RouteAware {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         child: Builder(
           builder: (context) {
+            if (_isLoading) return Center(child: CircularProgressIndicator());
+
             if (_fixSoItems.isEmpty) return const NoData();
 
             return Column(
