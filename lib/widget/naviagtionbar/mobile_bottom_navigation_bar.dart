@@ -35,10 +35,10 @@ class MobileBottomNavigationBar extends StatelessWidget {
             Navigator.pushNamed(context, "/so");
             break;
           case 3:
-            Navigator.pushNamed(context, "/deli");
+            Navigator.pushNamed(context, "/deli/req");
             break;
           case 4:
-            Navigator.pushNamed(context, "/chat");
+            Navigator.pushNamed(context, "/deli/res");
             break;
         }
       },
@@ -51,22 +51,22 @@ class MobileBottomNavigationBar extends StatelessWidget {
         BottomNavigationBarItem(
           icon: Icon(Icons.add_shopping_cart_outlined),
           activeIcon: Icon(Icons.add_shopping_cart),
-          label: '발주 등록',
+          label: '발주등록',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.list_outlined),
           activeIcon: Icon(Icons.list),
-          label: '수주 관리',
+          label: '수주관리',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.local_mall_outlined),
+          activeIcon: Icon(Icons.local_mall),
+          label: '배송요청',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.local_shipping_outlined),
           activeIcon: Icon(Icons.local_shipping),
-          label: '배송 관리',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.chat_bubble_outline),
-          activeIcon: Icon(Icons.chat_bubble),
-          label: '채팅',
+          label: '배송관리',
         ),
       ],
       type: BottomNavigationBarType.fixed,

@@ -1,5 +1,6 @@
 import 'package:aetteullo_idst/function/device_utils.dart';
 import 'package:aetteullo_idst/provider/model/user.dart';
+import 'package:aetteullo_idst/screen/chat/chat_room_screen.dart';
 import 'package:aetteullo_idst/screen/login/login_screen.dart';
 import 'package:aetteullo_idst/screen/mypage/industry/industry_info_screen.dart';
 import 'package:aetteullo_idst/screen/mypage/item/item_screen.dart';
@@ -179,6 +180,20 @@ class _MyPageScreenState extends State<MyPageScreen> {
                   onTap: () => Navigator.of(
                     context,
                   ).push(MaterialPageRoute(builder: (_) => const ItemScreen())),
+                ),
+                ListMenuItem(
+                  icon: Icons.chat_bubble,
+                  label: '채팅',
+                  iconColor: Colors.green,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ChatRoomScreen()),
+                  ),
+                ),
+                ListMenuItem(
+                  icon: Icons.credit_card,
+                  label: '결제 관리',
+                  iconColor: Colors.blueGrey,
+                  onTap: () => Navigator.pushNamed(context, '/payment'),
                 ),
                 ListMenuItem(
                   icon: Icons.logout,
