@@ -5,6 +5,7 @@ import 'package:aetteullo_idst/service/auction_service.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
 import 'package:aetteullo_idst/widget/card/auction_card.dart';
 import 'package:aetteullo_idst/widget/naviagtionbar/mobile_bottom_navigation_bar.dart';
+import 'package:aetteullo_idst/widget/nodata/no_data.dart';
 import 'package:aetteullo_idst/widget/textfield/custom_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +18,7 @@ class AuctionScreen extends StatefulWidget {
 }
 
 class _AuctionScreenState extends State<AuctionScreen> {
+  bool _isLoading = false;
   var _items = <Map<String, dynamic>>[];
   var _vPtnrMap = <String, String>{};
   final _auctionService = AuctionService();
@@ -36,12 +38,24 @@ class _AuctionScreenState extends State<AuctionScreen> {
   }
 
   Future<void> _loadAuctionItems() async {
-    final rawList = await _auctionService.selectAuctionItemList(
-      itemNm: _itemNmCtrl.text.trim(),
-    );
-    setState(() {
-      _items = rawList;
-    });
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    try {
+      final rawList = await _auctionService.selectAuctionItemList(
+        itemNm: _itemNmCtrl.text.trim(),
+      );
+      setState(() {
+        _items = rawList;
+      });
+    } on Exception catch (e) {
+      debugPrint('err: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('데이터 로딩 중 에러가 발생하였습니다.')));
+    } finally {
+      setState(() => _isLoading = false);
+    }
   }
 
   Future<void> _loadVPtnrMap() async {
@@ -84,32 +98,45 @@ class _AuctionScreenState extends State<AuctionScreen> {
       ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        child: Column(
-          children: [
-            Expanded(
-              child: GridView.builder(
-                itemCount: _items.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                  childAspectRatio: 0.65,
+        child: Builder(
+          builder: (context) {
+            if (_isLoading) {
+              return Center(child: CircularProgressIndicator());
+            }
+
+            if (_items.isEmpty) {
+              return NoData();
+            }
+
+            return Column(
+              children: [
+                Expanded(
+                  child: GridView.builder(
+                    itemCount: _items.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                          childAspectRatio: 0.65,
+                        ),
+                    itemBuilder: (context, index) {
+                      final item = _items[index];
+                      return AuctionCard(
+                        itemNm: item['itemNm'],
+                        unitNm: item['unitNm'],
+                        qty: item['rmnQty'] as double? ?? 0.0,
+                        mnfct: item['mnfct'],
+                        origin: item['origin'],
+                        image: item['image1'],
+                        onPressed: () => _showAuctionModal(item: item),
+                      );
+                    },
+                  ),
                 ),
-                itemBuilder: (context, index) {
-                  final item = _items[index];
-                  return AuctionCard(
-                    itemNm: item['itemNm'],
-                    unitNm: item['unitNm'],
-                    qty: item['rmnQty'] as double? ?? 0.0,
-                    mnfct: item['mnfct'],
-                    origin: item['origin'],
-                    image: item['image1'],
-                    onPressed: () => _showAuctionModal(item: item),
-                  );
-                },
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
       bottomNavigationBar: const MobileBottomNavigationBar(),
@@ -145,12 +172,32 @@ class _AuctionModalState extends State<AuctionModal> {
   String? _errorMsg;
   bool _isLoading = false;
 
-  bool get _isEntered =>
-      _qtyCtrl.text.isNotEmpty &&
-      (double.tryParse(_qtyCtrl.text.trim())! >= widget.rmnQty) &&
-      _amntCtrl.text.isNotEmpty &&
-      _vPtnrNmCtrl.text.isNotEmpty &&
-      _selectedVPtnrKey != '-1';
+  // 수정된 _isEntered getter
+  bool get _isEntered {
+    // 기본 필드 검증
+    if (_qtyCtrl.text.isEmpty || _amntCtrl.text.isEmpty) {
+      return false;
+    }
+
+    // 수량 검증 (null 체크 추가)
+    final qty = double.tryParse(_qtyCtrl.text.trim());
+    if (qty == null || qty < widget.rmnQty) {
+      return false;
+    }
+
+    // 업체 선택 검증
+    if (_selectedVPtnrKey == null || _selectedVPtnrKey == '-1') {
+      return false;
+    }
+
+    // 구매처명 검증 - 직접입력일 때만 텍스트 필드 검사
+    if (_selectedVPtnrKey == '9999') {
+      return _vPtnrNmCtrl.text.trim().isNotEmpty;
+    } else {
+      // 기존 업체 선택 시 구매처명은 자동으로 설정되므로 검사 불필요
+      return true;
+    }
+  }
 
   @override
   void initState() {

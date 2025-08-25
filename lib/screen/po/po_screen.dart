@@ -210,6 +210,7 @@ class _PoScreenState extends State<PoScreen> with RouteAware {
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => FilterModal(
         initialCategories: _selectedCategories,
