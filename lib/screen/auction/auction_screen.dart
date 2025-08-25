@@ -69,6 +69,7 @@ class _AuctionScreenState extends State<AuctionScreen> {
     final rst = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
