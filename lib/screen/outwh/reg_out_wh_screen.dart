@@ -72,6 +72,7 @@ class _RegOutWhScreenState extends State<RegOutWhScreen> {
   void _showBottomModalSheet({required Map<String, dynamic> item}) async {
     final outWhList = await showModalBottomSheet<List<Map<String, dynamic>>>(
       isScrollControlled: false,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
