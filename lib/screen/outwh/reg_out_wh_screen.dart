@@ -71,15 +71,23 @@ class _RegOutWhScreenState extends State<RegOutWhScreen> {
 
   void _showBottomModalSheet({required Map<String, dynamic> item}) async {
     final outWhList = await showModalBottomSheet<List<Map<String, dynamic>>>(
-      isScrollControlled: false,
+      isScrollControlled: true,
       useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       clipBehavior: Clip.antiAlias,
       context: context,
-      builder: (_) =>
-          RegOutWhModal(item: item, stckList: _stckList[item['itemId']] ?? []),
+      builder: (cxt) {
+        final screenHeight = MediaQuery.of(cxt).size.height;
+        return SizedBox(
+          height: screenHeight * 0.8,
+          child: RegOutWhModal(
+            item: item,
+            stckList: _stckList[item['itemId']] ?? [],
+          ),
+        );
+      },
     );
 
     if (outWhList != null && outWhList.isNotEmpty) {
@@ -221,50 +229,47 @@ class _RegOutWhScreenState extends State<RegOutWhScreen> {
               fontWeight: item['outStat'] == '1' ? FontWeight.bold : null,
             ),
           ),
+          // 📌 완료 상태일 때 출고 정보 표시
+          if (item['outStat'] == '1') ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.green.shade100,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                '${item['qty'].toInt()}${item['unitNm']} 출고',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Colors.green.shade700,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
       trailing: Row(
-        mainAxisSize: MainAxisSize.min, // ← 여기!
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // ① 드롭다운
-          DropdownButton<double?>(
-            value:
-                (item['qty'] as double?) != null && (item['qty'] as double) > 0
-                ? item['qty'] as double
-                : null,
-            hint: const Text('선택'),
-            items: [
-              for (var i = 1; i <= item['rmnQty']; i++)
-                DropdownMenuItem(value: i.toDouble(), child: Text('$i')),
-            ],
-            onChanged: (v) => setState(() {
-              if (item['qty'] != v) {
-                // 1) 이전에 outStat==1 이었다면, prevOut 에 저장된 출고량만큼 재고 복원
-                if (item['outStat'] == '1') {
-                  final prevOut =
-                      (item['outWhList'] as List<Map<String, dynamic>>);
-                  final list = _stckList[item['itemId']]!;
-                  for (final prev in prevOut) {
-                    final idx = list.indexWhere(
-                      (s) => s['stckNo'] == prev['stckNo'],
-                    );
-                    if (idx != -1) {
-                      list[idx]['stckQty'] =
-                          (list[idx]['stckQty'] as double) +
-                          (prev['qty'] as int);
-                    }
-                  }
-                }
+          // 📌 완료 상태일 때 초기화 아이콘 표시
+          if (item['outStat'] == '1') ...[
+            IconButton(
+              icon: Icon(
+                Icons.refresh,
+                color: Colors.orange.shade600,
+                size: 20,
+              ),
+              tooltip: '출고 설정 초기화',
+              onPressed: () => _resetItemStatus(item),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            ),
+            const SizedBox(width: 4),
+          ],
 
-                item['qty'] = v ?? 0.0;
-                item['outStat'] = '0';
-                item['outStatNm'] = '선택';
-                item['outWhList'] = [];
-              }
-            }),
-          ),
-          const SizedBox(width: 8),
-          // ② 버튼
+          // 📌 출고 버튼 (미완료 상태일 때만 활성화)
           TextButton(
             style: TextButton.styleFrom(
               foregroundColor: item['outStat'] == '0'
@@ -272,12 +277,45 @@ class _RegOutWhScreenState extends State<RegOutWhScreen> {
                   : Colors.grey,
               textStyle: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            onPressed: () => item['outStat'] == '0'
-                ? _showBottomModalSheet(item: item)
+            onPressed: item['outStat'] == '0'
+                ? () => _showBottomModalSheet(item: item)
                 : null,
-            child: const Text('출고'),
+            child: Text(item['outStat'] == '0' ? '출고 설정' : '완료'),
           ),
         ],
+      ),
+    );
+  }
+
+  /// 📌 아이템 상태 초기화 메서드 (다이얼로그 없이 바로 실행)
+  void _resetItemStatus(Map<String, dynamic> item) {
+    setState(() {
+      // 1) 이전 출고 설정으로 인해 차감된 재고량 복원
+      if (item['outStat'] == '1') {
+        final prevOut = (item['outWhList'] as List<Map<String, dynamic>>);
+        final list = _stckList[item['itemId']]!;
+
+        for (final prev in prevOut) {
+          final idx = list.indexWhere((s) => s['stckNo'] == prev['stckNo']);
+          if (idx != -1) {
+            // 차감되었던 수량을 다시 복원
+            list[idx]['stckQty'] =
+                (list[idx]['stckQty'] as double) + (prev['qty'] as int);
+          }
+        }
+      }
+
+      // 2) 아이템 상태를 초기 상태로 되돌리기
+      item['outStat'] = '0';
+      item['outStatNm'] = '선택';
+      item['outWhList'] = <Map<String, dynamic>>[];
+    });
+
+    // 3) 사용자에게 초기화 완료 알림
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${item['itemNm']}의 출고 설정이 초기화되었습니다.'),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
