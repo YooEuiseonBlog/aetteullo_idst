@@ -53,6 +53,9 @@ class _PoListDtlScreenState extends State<PoListDtlScreen> {
         _poMap['stat'] = '8';
         _poMap['statNm'] = statNm;
         _poMap['fixYn'] = 'Y';
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('발주 취소가 되었습니다.')));
       });
     } on Exception catch (e) {
       debugPrint('err: $e');
