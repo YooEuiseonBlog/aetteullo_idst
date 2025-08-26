@@ -313,6 +313,10 @@ class _PoScreenState extends State<PoScreen> with RouteAware {
                     : _items.isEmpty
                     ? const Center(child: Text('데이터가 없습니다.'))
                     : GridView.builder(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         itemCount: _items.length,
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
