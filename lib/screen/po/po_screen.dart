@@ -34,12 +34,12 @@ class _PoScreenState extends State<PoScreen> with RouteAware {
   List<Map<String, String>> _selectedDivs = [];
   List<String> _selectedPartnerNms = [];
 
+  final Map<int, GlobalKey<ItemControlCardState>> _itemKeys = {};
+
   List<Map<String, dynamic>> get selectedItems =>
       _items.where((item) => item['selected'] == true).toList();
 
   static const double _orderSheetHeight = 60.0;
-
-  bool _resetToggle = false;
 
   // ➋ bottomSheet 에 들어갈 버튼 영역을 widget 메서드로 분리
   Widget _buildRegOrderSheet() {
@@ -104,16 +104,7 @@ class _PoScreenState extends State<PoScreen> with RouteAware {
 
   @override
   void didPopNext() {
-    // OrderSubmitScreen에서 pop() 되어 돌아왔을 때 호출됩니다.
-    setState(() {
-      // 1) clear your model
-      for (final item in _items) {
-        item['qty'] = 0.0;
-        item['selected'] = false;
-      }
-      // 2) flip the toggle to notify children
-      _resetToggle = !_resetToggle;
-    });
+    _resetAllItems();
   }
 
   @override
@@ -143,7 +134,13 @@ class _PoScreenState extends State<PoScreen> with RouteAware {
       );
       items = items.map((i) => {...i, 'selected': false, 'qty': 0.0}).toList();
       if (!mounted) return;
-      setState(() => _items = items);
+      setState(() {
+        _items = items;
+        _itemKeys.clear();
+        for (int i = 0; i < _items.length; i++) {
+          _itemKeys[i] = GlobalKey<ItemControlCardState>();
+        }
+      });
     } catch (e) {
       debugPrint('OrderScreen._loadItems error: $e');
       if (!mounted) return;
@@ -281,6 +278,20 @@ class _PoScreenState extends State<PoScreen> with RouteAware {
     );
   }
 
+  // 모든 아이템 리셋
+  void _resetAllItems() {
+    setState(() {
+      for (final item in _items) {
+        item['qty'] = 0.0;
+        item['selected'] = false;
+      }
+    });
+
+    for (final key in _itemKeys.values) {
+      key.currentState?.resetQuantity();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasSelection = selectedItems.isNotEmpty;
@@ -327,7 +338,11 @@ class _PoScreenState extends State<PoScreen> with RouteAware {
                             ),
                         itemBuilder: (context, index) {
                           final item = _items[index];
+                          _itemKeys[index] ??=
+                              GlobalKey<ItemControlCardState>();
+
                           return ItemControlCard(
+                            key: _itemKeys[index],
                             supplyType: item['div'] ?? '-',
                             industNm: item['partnerNm'] ?? '-',
                             itemNm: item['itemNm'] ?? '-',

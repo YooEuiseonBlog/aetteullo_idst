@@ -33,10 +33,10 @@ class ItemControlCard extends StatefulWidget {
   });
 
   @override
-  State<ItemControlCard> createState() => _ItemControlCardState();
+  State<ItemControlCard> createState() => ItemControlCardState();
 }
 
-class _ItemControlCardState extends State<ItemControlCard> {
+class ItemControlCardState extends State<ItemControlCard> {
   late ValueNotifier<double> _qtyNotifier;
   late bool _showQuantityController;
   late TextEditingController _textController;
@@ -102,6 +102,16 @@ class _ItemControlCardState extends State<ItemControlCard> {
     if (quantity != _qtyNotifier.value) {
       _updateQuantity(quantity);
     }
+  }
+
+  // 부모에서 호출할 수 있는 완전 리셋 메서드 (0으로 초기화)
+  void resetQuantity() {
+    setState(() {
+      _qtyNotifier.value = 0;
+      _showQuantityController = false;
+      _textController.text = '0';
+      _focusNode.unfocus();
+    });
   }
 
   void _updateQuantity(double newQty) {
