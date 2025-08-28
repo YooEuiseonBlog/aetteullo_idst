@@ -49,15 +49,15 @@ final soShortcuts = [
     },
     'color': Colors.orange.shade700,
   },
-  {
-    'icon': Icons.gavel,
-    'label': '경매',
-    'onTap': (BuildContext cxt) {
-      debugPrint('경매 tapped');
-      Navigator.pushNamed(cxt, '/auction');
-    },
-    'color': Colors.green.shade700,
-  },
+  // {
+  //   'icon': Icons.gavel,
+  //   'label': '경매',
+  //   'onTap': (BuildContext cxt) {
+  //     debugPrint('경매 tapped');
+  //     Navigator.pushNamed(cxt, '/auction');
+  //   },
+  //   'color': Colors.green.shade700,
+  // },
   {
     'icon': Icons.exit_to_app,
     'label': '출고요청',
