@@ -6,6 +6,7 @@ import 'package:aetteullo_idst/screen/mypage/industry/industry_info_screen.dart'
 import 'package:aetteullo_idst/screen/mypage/item/item_screen.dart';
 import 'package:aetteullo_idst/screen/mypage/refund/refund_bank_account_screen.dart';
 import 'package:aetteullo_idst/screen/mypage/user/user_info_screen.dart';
+import 'package:aetteullo_idst/screen/mypage/vact/vact_screen.dart';
 import 'package:aetteullo_idst/service/common_service.dart';
 import 'package:aetteullo_idst/service/dio_service.dart';
 import 'package:aetteullo_idst/service/fcm_service.dart';
@@ -194,6 +195,15 @@ class _MyPageScreenState extends State<MyPageScreen> {
                   label: '결제 관리',
                   iconColor: Colors.blueGrey,
                   onTap: () => Navigator.pushNamed(context, '/payment'),
+                ),
+                ListMenuItem(
+                  icon: Icons.account_balance,
+                  label: '가상계좌 관리',
+                  iconColor: Colors.lightGreen,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => VactScreen()),
+                  ),
                 ),
                 ListMenuItem(
                   icon: Icons.logout,
