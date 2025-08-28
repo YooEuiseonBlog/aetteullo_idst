@@ -3,7 +3,6 @@ import 'package:aetteullo_idst/firebase_options.dart';
 import 'package:aetteullo_idst/observer/route_observer.dart';
 import 'package:aetteullo_idst/provider/app_state_provider.dart';
 import 'package:aetteullo_idst/provider/user_provider.dart';
-import 'package:aetteullo_idst/screen/auction/auction_screen.dart';
 import 'package:aetteullo_idst/screen/chat/chat_room_screen.dart';
 import 'package:aetteullo_idst/screen/deli/req/req_deli_screen.dart';
 import 'package:aetteullo_idst/screen/deli/res/res_deli_screen.dart';
