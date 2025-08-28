@@ -342,7 +342,6 @@ class _PoScreenState extends State<PoScreen> with RouteAware {
                                 item['selected'] = value > 0;
                               });
                             },
-                            resetToggle: _resetToggle,
                           );
                         },
                       ),

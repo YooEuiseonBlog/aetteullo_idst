@@ -15,7 +15,6 @@ class ItemControlCard extends StatefulWidget {
   final ValueChanged<String>? onLikeChanged;
   final VoidCallback? onTap;
   final ValueChanged<double>? onQuantityChanged;
-  final bool resetToggle;
 
   const ItemControlCard({
     super.key,
@@ -31,7 +30,6 @@ class ItemControlCard extends StatefulWidget {
     required this.supplyType,
     this.qty = 0.0,
     this.isSelected = false,
-    this.resetToggle = false,
   });
 
   @override
@@ -39,44 +37,164 @@ class ItemControlCard extends StatefulWidget {
 }
 
 class _ItemControlCardState extends State<ItemControlCard> {
-  late double _quantity;
+  late ValueNotifier<double> _qtyNotifier;
   late bool _showQuantityController;
+  late TextEditingController _textController;
+  late FocusNode _focusNode;
 
   @override
   void initState() {
     super.initState();
-    _quantity = widget.qty;
+    _qtyNotifier = ValueNotifier(widget.qty);
     _showQuantityController = widget.isSelected;
+    _textController = TextEditingController(
+      text: widget.qty.toInt().toString(),
+    );
+    _focusNode = FocusNode();
+
+    // 변경 이벤트 리스너 등록
+    _qtyNotifier.addListener(_onQtyChanged);
+
+    // 포커스에 벗어날 때 유효성 검사
+    _focusNode.addListener(() {
+      if (!_focusNode.hasFocus) {
+        _validateAndUpdateQuantity();
+      }
+    });
   }
 
   @override
-  void didUpdateWidget(covariant ItemControlCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // whenever the parent flips resetToggle, re-sync to the new props:
-    if (widget.resetToggle != oldWidget.resetToggle) {
-      setState(() {
-        _quantity = widget.qty;
-        _showQuantityController = widget.isSelected;
-      });
+  void dispose() {
+    _qtyNotifier.removeListener(_onQtyChanged);
+    _qtyNotifier.dispose();
+    _textController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _onQtyChanged() {
+    // qty가 변경될 때마다 실행
+    widget.onQuantityChanged?.call(_qtyNotifier.value);
+
+    // TextField 동기화
+    _textController.text = _qtyNotifier.value.toInt().toString();
+
+    if (_qtyNotifier.value == 0) {
+      setState(() => _showQuantityController = false);
     }
+  }
+
+  void _validateAndUpdateQuantity() {
+    final text = _textController.text.trim();
+    if (text.isEmpty) {
+      _updateQuantity(0);
+      return;
+    }
+
+    final quantity = double.tryParse(text);
+    if (quantity == null || quantity < 0) {
+      // 잘못된 입력 시 현재 값으로 복원
+      _textController.text = _qtyNotifier.value.toInt().toString();
+      return;
+    }
+
+    // 유효한 값이면 업데이트
+    if (quantity != _qtyNotifier.value) {
+      _updateQuantity(quantity);
+    }
+  }
+
+  void _updateQuantity(double newQty) {
+    setState(() {
+      _qtyNotifier.value = newQty;
+      if (newQty > 0 && !_showQuantityController) {
+        _showQuantityController = true;
+      }
+    });
   }
 
   void _increment() {
-    setState(() {
-      _quantity++;
-      if (!_showQuantityController) _showQuantityController = true;
-    });
-    widget.onQuantityChanged?.call(_quantity);
+    double baseValue;
+
+    // TextField에 포커스가 있으면 현재 입력된 텍스트를 기준으로 처리
+    if (_focusNode.hasFocus) {
+      final text = _textController.text.trim();
+      baseValue = double.tryParse(text) ?? _qtyNotifier.value;
+    } else {
+      baseValue = _qtyNotifier.value;
+    }
+
+    _updateQuantity(baseValue + 1);
   }
 
   void _decrement() {
-    if (_quantity > 0) {
-      setState(() => _quantity--);
-      widget.onQuantityChanged?.call(_quantity);
-      if (_quantity == 0) {
-        setState(() => _showQuantityController = false);
-      }
+    double baseValue;
+
+    // TextField에 포커스가 있으면 현재 입력된 텍스트를 기준으로 처리
+    if (_focusNode.hasFocus) {
+      final text = _textController.text.trim();
+      baseValue = double.tryParse(text) ?? _qtyNotifier.value;
+    } else {
+      baseValue = _qtyNotifier.value;
     }
+
+    if (baseValue > 0) {
+      _updateQuantity(baseValue - 1);
+    }
+  }
+
+  // QuantityController를 위젯 메서드로 구현
+  Widget _buildQuantityController() {
+    return Container(
+      height: 40,
+      constraints: const BoxConstraints(minWidth: 160),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _buildActionButton(Icons.remove, _decrement),
+          Expanded(
+            child: TextField(
+              controller: _textController,
+              focusNode: _focusNode,
+              textAlign: TextAlign.center,
+              keyboardType: TextInputType.number,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.black54,
+                fontSize: 16,
+              ),
+              decoration: const InputDecoration(
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
+                isDense: true,
+              ),
+              onSubmitted: (value) {
+                _validateAndUpdateQuantity();
+                _focusNode.unfocus();
+              },
+            ),
+          ),
+          _buildActionButton(Icons.add, _increment),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionButton(IconData icon, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Icon(icon, size: 20, color: Colors.black54),
+      ),
+    );
   }
 
   @override
@@ -162,20 +280,13 @@ class _ItemControlCardState extends State<ItemControlCard> {
                       ),
                     ),
 
-                  // QuantityController 사용
+                  // QuantityController를 위젯 메서드로 사용
                   if (_showQuantityController)
                     Positioned(
                       bottom: 8,
                       left: 0,
                       right: 0,
-                      child: Center(
-                        child: QuantityController(
-                          quantity: _quantity.toInt(),
-                          onIncrement: _increment,
-                          onDecrement: _decrement,
-                          minWidth: 160,
-                        ),
-                      ),
+                      child: Center(child: _buildQuantityController()),
                     ),
 
                   Positioned(
@@ -275,63 +386,6 @@ class LikeButton extends StatelessWidget {
       child: like == 'Y'
           ? const Icon(Icons.favorite, size: 25, color: Colors.red)
           : const Icon(Icons.favorite_border, size: 25, color: Colors.white),
-    );
-  }
-}
-
-class QuantityController extends StatelessWidget {
-  final int quantity;
-  final VoidCallback onIncrement;
-  final VoidCallback onDecrement;
-  final double minWidth;
-  final double? height;
-
-  const QuantityController({
-    super.key,
-    required this.quantity,
-    required this.onIncrement,
-    required this.onDecrement,
-    this.minWidth = 140,
-    this.height = 40,
-  });
-
-  Widget _actionButton(IconData icon, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Icon(icon, size: 20, color: Colors.black54),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: height,
-      constraints: BoxConstraints(minWidth: minWidth),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.9),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _actionButton(Icons.remove, onDecrement),
-          Text(
-            '$quantity',
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Colors.black54,
-              fontSize: 16,
-            ),
-          ),
-          _actionButton(Icons.add, onIncrement),
-        ],
-      ),
     );
   }
 }
