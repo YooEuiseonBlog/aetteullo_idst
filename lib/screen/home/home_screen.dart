@@ -1,7 +1,11 @@
 import 'package:aetteullo_idst/constants/shorcuts.dart';
+import 'package:aetteullo_idst/function/device_utils.dart';
+import 'package:aetteullo_idst/function/dialog_utils.dart';
 import 'package:aetteullo_idst/function/format_utils.dart';
 import 'package:aetteullo_idst/observer/route_observer.dart';
 import 'package:aetteullo_idst/service/common_service.dart';
+import 'package:aetteullo_idst/service/dio_service.dart';
+import 'package:aetteullo_idst/service/fcm_service.dart';
 import 'package:aetteullo_idst/service/summary_service.dart';
 import 'package:aetteullo_idst/widget/appbar/mobile_app_bar.dart';
 import 'package:aetteullo_idst/widget/naviagtionbar/mobile_bottom_navigation_bar.dart';
@@ -21,6 +25,7 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
 
   final CommonService _commonService = CommonService();
   final SummaryService _summaryService = SummaryService();
+  final FcmService _fcmService = FcmService();
 
   @override
   void initState() {
@@ -253,42 +258,75 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
     );
   }
 
+  Future<void> _onExit() async {
+    print('앱 종료 전 작업 수행');
+    try {
+      final deviceId = await getDeviceId();
+      await DioCookieClient().logout();
+      _fcmService.deleteFcmToken(deviceId: deviceId!);
+      if (mounted) {
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          '/login',
+          (Route<dynamic> route) => false,
+        );
+      }
+    } catch (e) {
+      print('앱 종료 전 API 호출 실패: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: const MobileAppBar(),
-        body: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          child: Column(
-            children: [
-              _buildHeaderSection(),
-              const SizedBox(height: 16),
-              const TabBar(
-                indicatorSize: TabBarIndicatorSize.tab,
-                labelStyle: TextStyle(fontWeight: FontWeight.bold),
-                unselectedLabelStyle: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey,
-                ),
-                tabs: [
-                  Tab(text: '구매'),
-                  Tab(text: '판매'),
-                ],
-              ),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    _buildPoTab(), // 첫 번째 탭(수주) 내용
-                    _buildSoTab(), // 두 번째 탭(배송) 내용
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+
+        await showExitConfirmDialog(
+          context,
+          onExit: _onExit,
+          title: '로그아웃',
+          content: '로그아웃을 하시겠습니까?',
+          submitBtn: '로그아웃',
+          onOff: false, // 앱 종료하지 않음
+        );
+      },
+      child: DefaultTabController(
+        length: 2,
+        child: Scaffold(
+          appBar: const MobileAppBar(),
+          body: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Column(
+              children: [
+                _buildHeaderSection(),
+                const SizedBox(height: 16),
+                const TabBar(
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  labelStyle: TextStyle(fontWeight: FontWeight.bold),
+                  unselectedLabelStyle: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey,
+                  ),
+                  tabs: [
+                    Tab(text: '구매'),
+                    Tab(text: '판매'),
                   ],
                 ),
-              ),
-            ],
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _buildPoTab(), // 첫 번째 탭(수주) 내용
+                      _buildSoTab(), // 두 번째 탭(배송) 내용
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
+          bottomNavigationBar: const MobileBottomNavigationBar(),
         ),
-        bottomNavigationBar: const MobileBottomNavigationBar(),
       ),
     );
   }
