@@ -166,14 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
 
-        await showExitConfirmDialog(
-          context,
-          onExit: _onExit,
-          title: '로그아웃',
-          content: '로그아웃을 하시겠습니까?',
-          submitBtn: '로그아웃',
-          onOff: true,
-        );
+        await showExitConfirmDialog(context, onExit: _onExit, onOff: true);
       },
       child: Scaffold(
         resizeToAvoidBottomInset: false,
