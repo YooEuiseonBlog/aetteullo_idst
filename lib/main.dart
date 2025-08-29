@@ -9,6 +9,7 @@ import 'package:aetteullo_idst/screen/deli/res/res_deli_screen.dart';
 import 'package:aetteullo_idst/screen/home/home_screen.dart';
 import 'package:aetteullo_idst/screen/login/login_screen.dart';
 import 'package:aetteullo_idst/screen/mypage/my_page_screen.dart';
+import 'package:aetteullo_idst/screen/notice/notice_screen.dart';
 import 'package:aetteullo_idst/screen/outwh/out_wh_screen.dart';
 import 'package:aetteullo_idst/screen/payment/payment_screen.dart';
 import 'package:aetteullo_idst/screen/po/po_list_screen.dart';
@@ -254,6 +255,7 @@ class _MainAppState extends State<MainApp> {
           '/deli/req': (_) => const ReqDeliScreen(),
           '/deli/res': (_) => const ResDeliScreen(),
           '/payment': (_) => PaymentScreen(),
+          '/notice': (_) => NoticeScreen(),
         },
       ),
     );

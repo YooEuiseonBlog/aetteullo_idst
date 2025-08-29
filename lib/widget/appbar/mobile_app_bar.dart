@@ -1,3 +1,4 @@
+import 'package:aetteullo_idst/screen/notice/notice_screen.dart';
 import 'package:flutter/material.dart';
 
 class MobileAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -101,13 +102,10 @@ class MobileAppBar extends StatelessWidget implements PreferredSizeWidget {
           ActionButton(
             icon: Icons.notifications_none,
             onPressed: () {
-              // Navigator.push(
-              //   context,
-              //   MaterialPageRoute(
-              //     builder: (_) => const NoticeScreen(),
-              //     settings: const RouteSettings(name: 'notification'),
-              //   ),
-              // );
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const NoticeScreen()),
+              );
             },
             badgeCnt: notificationCount,
           ),
