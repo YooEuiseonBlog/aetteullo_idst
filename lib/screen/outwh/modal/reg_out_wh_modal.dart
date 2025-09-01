@@ -19,6 +19,9 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
     {'stckNo': null, 'whCd': null, 'qty': null},
   ];
 
+  // 수량 입력을 위한 TextEditingController들
+  final List<TextEditingController> _qtyControllers = [TextEditingController()];
+
   bool get _passSave {
     final sum = _outWhList
         .where((o) => o['stckNo'] != null && o['qty'] != null)
@@ -38,9 +41,18 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
     _stckList = [...widget.stckList];
   }
 
+  @override
+  void dispose() {
+    for (final controller in _qtyControllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
   void _addOutWh() {
     setState(() {
       _outWhList.add({'stckNo': null, 'whCd': null, 'qty': null});
+      _qtyControllers.add(TextEditingController());
     });
   }
 
@@ -73,7 +85,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
   }
 
   /// 창고 선택 시 최적 수량 자동 설정 (재고량과 필요량 고려)
-  void _onStockSelected(Map<String, dynamic> outWh, int? newSno) {
+  void _onStockSelected(Map<String, dynamic> outWh, int? newSno, int index) {
     setState(() {
       outWh['stckNo'] = newSno;
       outWh['whCd'] = newSno == null
@@ -100,171 +112,74 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
         final availableStock = (selectedStock['stckQty'] as num).toInt();
 
         // 📌 최적 수량 계산: min(남은 필요량, 창고 재고량)
-        // 창고에 충분한 재고가 있으면 필요량 전체를,
-        // 재고가 부족하면 재고량 전체를 할당
         final optimalQty = [
           remainingNeed,
           availableStock,
         ].reduce((a, b) => a < b ? a : b);
 
-        // 수량 자동 설정 (최댓값으로 설정)
+        // 수량 자동 설정
         if (optimalQty > 0) {
           outWh['qty'] = optimalQty;
-
-          // 디버깅을 위한 로그 (개발 중에만 사용)
-          debugPrint(
-            '창고 선택: ${selectedStock['whNm']} | 재고: $availableStock | 필요량: $remainingNeed | 설정량: $optimalQty',
-          );
+          _qtyControllers[index].text = optimalQty.toString();
         } else {
           outWh['qty'] = null;
+          _qtyControllers[index].clear();
         }
       } else {
         outWh['qty'] = null;
+        _qtyControllers[index].clear();
       }
     });
   }
 
-  /// 수량 선택 시 검증 및 업데이트
-  void _onQuantitySelected(Map<String, dynamic> outWh, int? newQty) {
-    setState(() {
-      final totalNeeded = (_item['qty'] as num).toInt();
+  /// 수량 입력 시 검증 및 업데이트
+  void _onQuantityChanged(Map<String, dynamic> outWh, String value, int index) {
+    final inputQty = int.tryParse(value);
 
-      // 다른 행들의 할당된 수량
-      final otherAllocated = _outWhList
-          .where((o) => o != outWh && o['stckNo'] != null && o['qty'] != null)
-          .fold<int>(0, (sum, o) => sum + (o['qty'] as int));
-
-      // 현재 선택 가능한 최대량
-      final maxAllowable = totalNeeded - otherAllocated;
-
-      // 선택된 창고의 재고량
-      final stckNo = outWh['stckNo'] as int?;
-      final availableStock = stckNo == null
-          ? 0
-          : _adjustedStckList.firstWhere(
-                  (s) => s['stckNo'] == stckNo,
-                  orElse: () => {'stckQty': 0},
-                )['stckQty']
-                as int;
-
-      // 실제 설정 가능한 수량 (재고량과 필요량 중 작은 값)
-      final actualMax = [
-        maxAllowable,
-        availableStock,
-      ].reduce((a, b) => a < b ? a : b);
-
-      if (newQty != null && newQty <= actualMax) {
-        outWh['qty'] = newQty;
-      } else {
+    if (inputQty == null || inputQty <= 0) {
+      setState(() {
         outWh['qty'] = null;
-      }
-    });
-  }
-
-  /// 필요량과 재고량 기반 수량 옵션 생성 (최댓값 우선 표시)
-  List<DropdownMenuItem<int?>> _generateQuantityOptions(
-    Map<String, dynamic> outWh,
-  ) {
-    final stckNo = outWh['stckNo'] as int?;
-    if (stckNo == null) return [];
+      });
+      return;
+    }
 
     final totalNeeded = (_item['qty'] as num).toInt();
 
-    // 다른 행들의 할당된 수량 계산
+    // 다른 행들의 할당된 수량
     final otherAllocated = _outWhList
         .where((o) => o != outWh && o['stckNo'] != null && o['qty'] != null)
         .fold<int>(0, (sum, o) => sum + (o['qty'] as int));
 
-    // 남은 필요량
-    final remainingNeed = totalNeeded - otherAllocated;
+    // 현재 선택 가능한 최대량
+    final maxAllowable = totalNeeded - otherAllocated;
 
-    // 현재 창고의 사용 가능한 재고량
-    final availableStock =
-        _adjustedStckList.firstWhere(
-              (s) => s['stckNo'] == stckNo,
-              orElse: () => {'stckQty': 0},
-            )['stckQty']
-            as int;
+    // 선택된 창고의 재고량
+    final stckNo = outWh['stckNo'] as int?;
+    final availableStock = stckNo == null
+        ? 0
+        : _adjustedStckList.firstWhere(
+                (s) => s['stckNo'] == stckNo,
+                orElse: () => {'stckQty': 0},
+              )['stckQty']
+              as int;
 
-    // 📌 실제 선택 가능한 최대 수량 (재고량과 필요량 중 작은 값)
-    final maxSelectableQty = [
-      remainingNeed,
+    // 실제 설정 가능한 수량 (재고량과 필요량 중 작은 값)
+    final actualMax = [
+      maxAllowable,
       availableStock,
     ].reduce((a, b) => a < b ? a : b);
 
-    if (maxSelectableQty <= 0) return [];
-
-    // 최적 수량 (보통 최댓값과 동일)
-    final optimalQty = maxSelectableQty;
-
-    // 📌 수량 옵션 생성 (1부터 최대량까지, 최댓값을 "최대/권장"으로 표시)
-    return List.generate(maxSelectableQty, (i) {
-      final qty = i + 1;
-      final isOptimal = qty == optimalQty;
-      final isNearOptimal = qty >= (optimalQty * 0.8).round(); // 80% 이상이면 권장
-
-      return DropdownMenuItem<int?>(
-        value: qty,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '$qty ${_item['unitNm']}',
-              style: TextStyle(
-                fontWeight: isOptimal ? FontWeight.bold : FontWeight.normal,
-                color: isOptimal ? Colors.green.shade700 : Colors.black,
-              ),
-            ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // 최댓값 표시
-                if (isOptimal) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.green.shade100,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      '최대',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Colors.green.shade700,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                ],
-                // 권장 표시
-                if (isNearOptimal && !isOptimal)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.shade100,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      '권장',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Colors.blue.shade700,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      );
+    setState(() {
+      if (inputQty <= actualMax) {
+        outWh['qty'] = inputQty;
+      } else {
+        // 창고량보다 오버 시 창고 최댓값으로 변경
+        outWh['qty'] = actualMax;
+        _qtyControllers[index].text = actualMax.toString();
+        _qtyControllers[index].selection = TextSelection.fromPosition(
+          TextPosition(offset: actualMax.toString().length),
+        );
+      }
     });
   }
 
@@ -305,22 +220,22 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
         children: [
           // header
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            color: Colors.green,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            color: Colors.grey.shade800,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
                   '출고 창고 선택',
                   style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
                     color: Colors.white,
                   ),
                 ),
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
-                  child: const Icon(Icons.close, color: Colors.white),
+                  child: const Icon(Icons.close, color: Colors.white, size: 24),
                 ),
               ],
             ),
@@ -329,7 +244,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
           // body
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -337,23 +252,41 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        '${_item['itemNm']} / ${(_item['qty'] as double).toInt()} ${_item['unitNm']}',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      Expanded(
+                        child: Text(
+                          '${_item['itemNm']} / ${(_item['qty'] as double).toInt()} ${_item['unitNm']}',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black87,
+                          ),
+                        ),
                       ),
-                      IconButton(
-                        iconSize: 30,
-                        color: _canAdd ? Colors.green : Colors.grey,
-                        onPressed: _canAdd ? _addOutWh : null,
-                        icon: const Icon(Icons.add_box_rounded),
+                      Material(
+                        color: _canAdd
+                            ? Colors.blue.shade600
+                            : Colors.grey.shade400,
+                        borderRadius: BorderRadius.circular(8),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: _canAdd ? _addOutWh : null,
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Icon(
+                              Icons.add,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                  const Divider(),
+                  const SizedBox(height: 16),
 
                   // 전체 진행 상황 요약
                   _buildProgressSummary(),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 16),
 
                   // 출고 행 목록
                   Expanded(
@@ -361,7 +294,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
                       itemCount: _outWhList.length,
                       itemBuilder: (context, index) {
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: 20),
+                          padding: const EdgeInsets.only(bottom: 12),
                           child: _buildDropDownMenu(_outWhList[index], index),
                         );
                       },
@@ -369,8 +302,8 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
                   ),
 
                   // 저장 버튼
-                  Padding(
-                    padding: const EdgeInsets.all(8.0),
+                  SizedBox(
+                    width: double.infinity,
                     child: GradientButton(
                       mode: _passSave ? ButtonMode.success : ButtonMode.rest,
                       title: '저장',
@@ -386,7 +319,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
     );
   }
 
-  /// 전체 진행 상황 요약 위젯 (Flat 디자인)
+  /// 전체 진행 상황 요약 위젯 (더 플랫한 디자인)
   Widget _buildProgressSummary() {
     final totalNeeded = (_item['qty'] as num).toInt();
     final totalAllocated = _outWhList
@@ -399,82 +332,23 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _passSave ? Colors.green.shade50 : Colors.blue.shade50,
+        color: Colors.grey.shade100,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: _passSave ? Colors.green.shade200 : Colors.blue.shade200,
-          width: 1,
-        ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 헤더 섹션
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    _passSave ? Icons.check_circle_outline : Icons.info_outline,
-                    color: _passSave
-                        ? Colors.green.shade600
-                        : Colors.blue.shade600,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '진행상황',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: _passSave
-                          ? Colors.green.shade700
-                          : Colors.blue.shade700,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _passSave
-                      ? Colors.green.shade100
-                      : Colors.blue.shade100,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  _passSave ? '완료' : '진행중',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: _passSave
-                        ? Colors.green.shade700
-                        : Colors.blue.shade700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
           // 수량 정보
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 '할당량',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.grey.shade600,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
               ),
               Text(
                 '$totalAllocated / $totalNeeded ${_item['unitNm']}',
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: Colors.black87,
                 ),
@@ -483,22 +357,18 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
           ),
 
           if (remaining > 0) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   '남은량',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
                 ),
                 Text(
                   '$remaining ${_item['unitNm']}',
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     color: Colors.orange,
                     fontWeight: FontWeight.w600,
                   ),
@@ -509,22 +379,20 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
 
           const SizedBox(height: 12),
 
-          // 심플한 진행률 바
+          // 심플한 진행률 바 (항상 표시)
           Container(
-            height: 6,
+            height: 4,
             decoration: BoxDecoration(
-              color: Colors.grey.shade200,
-              borderRadius: BorderRadius.circular(3),
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(2),
             ),
             child: FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: progressPercentage.clamp(0.0, 1.0),
               child: Container(
                 decoration: BoxDecoration(
-                  color: _passSave
-                      ? Colors.green.shade400
-                      : Colors.blue.shade400,
-                  borderRadius: BorderRadius.circular(3),
+                  color: _passSave ? Colors.green : Colors.green,
+                  borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
@@ -532,17 +400,30 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
 
           const SizedBox(height: 8),
 
-          // 퍼센티지 표시
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              '${(progressPercentage * 100).toStringAsFixed(0)}%',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey.shade600,
-                fontWeight: FontWeight.w500,
+          // 상태와 퍼센티지 (항상 표시)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: _passSave ? Colors.green : Colors.green,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  _passSave ? '완료' : '진행중',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
               ),
-            ),
+              Text(
+                '${(progressPercentage * 100).toStringAsFixed(0)}%',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              ),
+            ],
           ),
         ],
       ),
@@ -570,8 +451,8 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
             Expanded(
               child: Text(
                 '${s['whNm']}',
-                style: TextStyle(
-                  color: remaining > 0 ? Colors.black : Colors.grey,
+                style: const TextStyle(
+                  color: Colors.black87,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -579,17 +460,15 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: remaining > 0
-                    ? Colors.green.shade100
-                    : Colors.grey.shade200,
+                color: Colors.grey.shade200,
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
                 '$remaining/$original',
                 style: TextStyle(
                   fontSize: 10,
-                  color: remaining > 0 ? Colors.green.shade700 : Colors.grey,
-                  fontWeight: FontWeight.bold,
+                  color: Colors.grey.shade700,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -598,18 +477,12 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
       );
     }).toList();
 
-    // 수량 옵션 생성 (개선된 버전)
-    final qtyItems = _generateQuantityOptions(outWh);
-
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isLast ? Colors.green.shade300 : Colors.grey.shade300,
-          width: isLast ? 2 : 1,
-        ),
-        color: isLast ? Colors.green.shade50 : Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey.shade300, width: 1),
+        color: Colors.white,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -621,8 +494,8 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: isLast ? Colors.green : Colors.grey,
-                  borderRadius: BorderRadius.circular(12),
+                  color: Colors.grey.shade600,
+                  borderRadius: BorderRadius.circular(4),
                 ),
                 child: Center(
                   child: Text(
@@ -630,61 +503,72 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
-                isLast ? '새 출고 설정' : '출고 ${rowIndex + 1}',
+                '출고 ${rowIndex + 1}',
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: isLast ? Colors.green.shade700 : Colors.grey.shade700,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade700,
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
 
           // 재고 선택 드롭다운
-          DropdownButton<int?>(
-            isExpanded: true,
-            hint: const Text('창고 선택'),
-            value: outWh['stckNo'] as int?,
-            items: stockItems,
-            onChanged: isLast
-                ? (newSno) => _onStockSelected(outWh, newSno)
-                : null,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: DropdownButton<int?>(
+              isExpanded: true,
+              underline: const SizedBox(),
+              hint: const Text('창고 선택'),
+              value: outWh['stckNo'] as int?,
+              items: stockItems,
+              onChanged: (newSno) => _onStockSelected(outWh, newSno, rowIndex),
+            ),
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
 
-          // 수량 선택 드롭다운
-          DropdownButton<int?>(
-            isExpanded: true,
-            hint: Text(
-              stckNo == null
-                  ? '창고를 먼저 선택하세요'
-                  : qtyItems.isEmpty
-                  ? '선택 가능한 수량이 없습니다'
-                  : '수량 선택 (자동 설정됨)',
-              style: TextStyle(
-                color: stckNo != null && outWh['qty'] != null
-                    ? Colors.green.shade600
-                    : Colors.grey.shade600,
-                fontWeight: stckNo != null && outWh['qty'] != null
-                    ? FontWeight.bold
-                    : FontWeight.normal,
+          // 수량 입력 필드
+          TextFormField(
+            controller: _qtyControllers[rowIndex],
+            enabled: stckNo != null,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: '수량',
+              hintText: stckNo == null ? '창고를 먼저 선택하세요' : '수량 입력',
+              suffixText: _item['unitNm'],
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(4),
+                borderSide: BorderSide(color: Colors.grey.shade300),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(4),
+                borderSide: BorderSide(color: Colors.grey.shade300),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(4),
+                borderSide: const BorderSide(color: Colors.green, width: 2),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 16,
               ),
             ),
-            value: outWh['qty'] as int?,
-            items: qtyItems,
-            onChanged: isLast && qtyItems.isNotEmpty
-                ? (newQty) => _onQuantitySelected(outWh, newQty)
-                : null,
+            onChanged: (value) => _onQuantityChanged(outWh, value, rowIndex),
           ),
 
           // 현재 행 정보 표시
@@ -695,17 +579,22 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
 
           if (canCancel) ...[
             const SizedBox(height: 16),
-            Center(
+            SizedBox(
+              width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  elevation: 0,
                   backgroundColor: Colors.red,
                   foregroundColor: Colors.white,
-                  textStyle: const TextStyle(fontWeight: FontWeight.bold),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
                 child: const Text('이 행 삭제'),
                 onPressed: () => setState(() {
                   _outWhList.removeAt(rowIndex);
+                  _qtyControllers[rowIndex].dispose();
+                  _qtyControllers.removeAt(rowIndex);
                 }),
               ),
             ),
@@ -715,7 +604,7 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
     );
   }
 
-  /// 행별 상세 정보 표시
+  /// 행별 상세 정보 표시 (플랫 디자인)
   Widget _buildRowInfo(Map<String, dynamic> outWh) {
     final stckNo = outWh['stckNo'] as int;
     final qty = outWh['qty'] as int?;
@@ -729,26 +618,25 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
     final whNm = selectedStock['whNm'] as String;
 
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey.shade300),
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.warehouse, size: 16, color: Colors.blue.shade600),
+              Icon(Icons.warehouse, size: 16, color: Colors.grey.shade600),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   whNm,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.blue.shade600,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade800,
                   ),
                 ),
               ),
@@ -757,11 +645,11 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
           const SizedBox(height: 4),
           Row(
             children: [
-              Icon(Icons.inventory, size: 16, color: Colors.green.shade600),
+              Icon(Icons.inventory, size: 16, color: Colors.grey.shade600),
               const SizedBox(width: 6),
               Text(
-                '사용 가능 재고: $availableQty ${_item['unitNm']}',
-                style: TextStyle(fontSize: 12, color: Colors.green.shade600),
+                '사용 가능: $availableQty ${_item['unitNm']}',
+                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
               ),
             ],
           ),
@@ -769,14 +657,14 @@ class _RegOutWhModalState extends State<RegOutWhModal> {
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(Icons.output, size: 16, color: Colors.orange.shade600),
+                Icon(Icons.output, size: 16, color: Colors.grey.shade600),
                 const SizedBox(width: 6),
                 Text(
                   '출고 예정: $qty ${_item['unitNm']}',
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.orange.shade600,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade800,
                   ),
                 ),
               ],
