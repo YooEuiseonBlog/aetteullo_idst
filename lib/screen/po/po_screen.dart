@@ -395,11 +395,11 @@ class _FilterModalState extends State<FilterModal> {
   // ① 필터 칩 레이블 상수로 추출
   static const Map<String, String> _filterEstimateLabel = {
     'key': 'C',
-    'name': '견적',
+    'name': '할인',
   };
   static const Map<String, String> _filterNormalLabel = {
     'key': 'O',
-    'name': '일반',
+    'name': '정가',
   };
 
   final TextEditingController _ptnrNmCtrl = TextEditingController();

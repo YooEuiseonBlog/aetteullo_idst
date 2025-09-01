@@ -217,11 +217,11 @@ class ItemControlCardState extends State<ItemControlCard> {
 
     switch (widget.supplyType) {
       case 'C':
-        badgeLabel = '견적'; // 계약 업체
+        badgeLabel = '할인'; // 계약 업체
         badgeColor = Colors.blue;
         break;
       case 'O':
-        badgeLabel = '일반'; // 공개 업체
+        badgeLabel = '정가'; // 공개 업체
         badgeColor = Colors.green;
         break;
       default:
@@ -299,28 +299,29 @@ class ItemControlCardState extends State<ItemControlCard> {
                       child: Center(child: _buildQuantityController()),
                     ),
 
-                  Positioned(
-                    left: 8,
-                    top: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: badgeColor,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: Text(
-                        badgeLabel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
+                  if (widget.supplyType != 'O')
+                    Positioned(
+                      left: 8,
+                      top: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badgeColor,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: Text(
+                          badgeLabel,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
