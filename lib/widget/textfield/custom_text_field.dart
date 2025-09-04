@@ -30,6 +30,8 @@ class CustomTextField extends StatelessWidget {
 
   final VoidCallback? onRefresh;
 
+  final bool? readOnly;
+
   const CustomTextField({
     super.key,
     required this.controller,
@@ -41,6 +43,7 @@ class CustomTextField extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.onRefresh,
+    this.readOnly,
   });
 
   @override
@@ -58,6 +61,7 @@ class CustomTextField extends StatelessWidget {
         focusNode: focusNode,
         enabled: enabled,
         onSubmitted: onSubmitted,
+        readOnly: readOnly ?? false,
         onChanged: onChanged,
         inputFormatters: inputFormatters,
         keyboardType: keyboardType,

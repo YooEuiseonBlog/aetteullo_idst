@@ -1,5 +1,8 @@
+import 'dart:math';
+
 import 'package:aetteullo_idst/formatter/formatter.dart';
 import 'package:aetteullo_idst/function/date_utils.dart';
+import 'package:aetteullo_idst/function/format_utils.dart';
 import 'package:aetteullo_idst/model/address_model.dart';
 import 'package:aetteullo_idst/provider/app_state_provider.dart';
 import 'package:aetteullo_idst/provider/model/app_state.dart';
@@ -25,7 +28,7 @@ class RegDeli1Screen extends StatefulWidget {
 
 class _RegDeli1ScreenState extends State<RegDeli1Screen> {
   // 선택된 key 값을 저장할 변수
-  String? _selectedDeliComKey;
+  String? _selectedOwnDeliComKey;
   String? _selectedPartnerKey;
   DateTime? _selectedDeliDate;
 
@@ -57,7 +60,23 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
 
   List<Map<String, dynamic>> _partnerList = [];
 
-  bool get _enabled => _selectedDeliComKey == '99';
+  bool get _enabled => _selectedOwnDeliComKey == '99';
+
+  String? _selectedOwnYn;
+  String? _selecteDeliCom;
+
+  final Map<String, String> _ownYnMap = {'자체배송': 'Y', '업체배송': 'N'};
+  final Map<String, String> _deliComMap = {
+    '롯데택배': 'lotte',
+    'CJ대한통운': 'cj',
+    '로젠택배': 'logen',
+  };
+
+  final Map<String, String> _telMap = {
+    'lotte': '1588-2121',
+    'cj': '1588-1255',
+    'logen': '1588-9988',
+  };
 
   @override
   void initState() {
@@ -101,7 +120,7 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
       ...providerList,
       {'deliComId': '99', 'deliComNm': '직접입력'},
     ];
-    _selectedDeliComKey = _deliComList.first['deliComId'] as String;
+    _selectedOwnDeliComKey = _deliComList.first['deliComId'] as String;
   }
 
   void _initUserAddress() {
@@ -151,7 +170,7 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
           final selectedDeliCom = _deliComList
               .where((d) => d['deliComNm'] == rst)
               .first;
-          _selectedDeliComKey = selectedDeliCom['deliComId'];
+          _selectedOwnDeliComKey = selectedDeliCom['deliComId'];
           _mngrNmController.text = selectedDeliCom['ownerNm'];
           _mngrPhoneController.text = selectedDeliCom['phone'];
         });
@@ -175,39 +194,23 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
   }
 
   void _submitNextRegDeliData() {
-    // 1) 송장번호
-    if (_invcNoController.text.trim().isEmpty) {
+    // 0) 배송 종류 여부 체크
+    if (_selectedOwnYn == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('업체배송 여부를 선택해주세요.')));
+      return;
+    }
+
+    // 1) 운송장번호
+    if (_selectedOwnYn == 'Y' && _invcNoController.text.trim().isEmpty) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('송장번호를 입력해주세요.')));
       return;
     }
 
-    // 2) 배송업체
-    if (_selectedDeliComKey == null || _selectedDeliComKey == '-1') {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('배송업체를 선택하거나 추가해주세요.')));
-      return;
-    }
-
-    // 3) 배송 담당자
-    if (_mngrNmController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('배송 담당자를 입력해주세요.')));
-      return;
-    }
-
-    // 4) 담당자 전화번호
-    if (_mngrPhoneController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('담당자 전화번호를 입력해주세요.')));
-      return;
-    }
-
-    // 5) 배송요청일
+    // 2) 배송 요청일
     if (_deliDateController.text.trim().isEmpty) {
       ScaffoldMessenger.of(
         context,
@@ -215,15 +218,49 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
       return;
     }
 
-    // 6) 차량번호
-    if (_carNoController.text.trim().isEmpty) {
+    // 3) 배송업체
+    // 3-1-1) 자체 배송업체 확인
+    if (_selectedOwnYn == 'Y' &&
+        (_selectedOwnDeliComKey == null || _selectedOwnDeliComKey == '-1')) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('배송업체를 선택하거나 추가해주세요.')));
+      return;
+    }
+
+    // 3-1-2) 배송 담당자 확인
+    if (_selectedOwnYn == 'Y' && _mngrNmController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('배송 담당자를 입력해주세요.')));
+      return;
+    }
+
+    // 3-1-3) 배송 담당자 전화번호 확인
+    if (_selectedOwnYn == 'Y' && _mngrPhoneController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('담당자 전화번호를 입력해주세요.')));
+      return;
+    }
+
+    // 3-1-4) 차량번호 확인
+    if (_selectedOwnYn == 'Y' && _carNoController.text.trim().isEmpty) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('차량번호를 입력해주세요.')));
       return;
     }
 
-    // 7) 배송비
+    // 3-1-2) 택배 업체 확인
+    if (_selectedOwnYn == 'N' && _selecteDeliCom == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('배송업체를 선택해주세요.')));
+      return;
+    }
+
+    // 5) 배송비
     if (_deliFeeController.text.trim().isEmpty) {
       ScaffoldMessenger.of(
         context,
@@ -268,13 +305,20 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
 
     final deliHMap = <String, dynamic>{};
 
+    deliHMap['ownYn'] = _selectedOwnYn;
     deliHMap['invcNo'] = _invcNoController.text.trim();
-    deliHMap['deliComId'] = _selectedDeliComKey;
-    deliHMap['deliComNm'] =
-        _deliComList
-            .where((d) => d['deliComId'] == _selectedDeliComKey)
-            .first['deliComNm'] ??
-        '';
+    deliHMap['deliComId'] = _selectedOwnYn == 'Y'
+        ? _selectedOwnDeliComKey
+        : _selecteDeliCom;
+    deliHMap['deliComNm'] = _selectedOwnYn == 'Y'
+        ? _deliComList
+                  .where((d) => d['deliComId'] == _selectedOwnDeliComKey)
+                  .first['deliComNm'] ??
+              ''
+        : _deliComMap.entries
+              .where((entry) => entry.value == _selecteDeliCom)
+              .first
+              .key;
     deliHMap['mngrNm'] = _mngrNmController.text.trim();
     deliHMap['mngrPhone'] = _mngrPhoneController.text.trim();
     deliHMap['deliDate'] = DateFormat('yyyy-MM-dd').format(_selectedDeliDate!);
@@ -286,6 +330,9 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
     deliHMap['startAddr'] = _sAddr?.trim();
     deliHMap['startAddrDtl'] = _sAddrDtlController.text.trim();
     deliHMap['partnerCd'] = _selectedPartnerKey;
+    deliHMap['partnerNm'] = _partnerList
+        .where((p) => p['partnerCd'] == _selectedPartnerKey)
+        .first['partnerNm'];
     deliHMap['endZipCd'] = _eZipCd?.trim();
     deliHMap['endAddr'] = _eAddr?.trim();
     deliHMap['endAddrDtl'] = _eAddrDtlController.text.trim();
@@ -298,6 +345,22 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
       ),
     );
   }
+
+  // String _generateInvoiceNumber() {
+  //   final random = Random();
+
+  //   // 11자리 랜덤 숫자 생성
+  //   String randomDigits = '';
+  //   for (int i = 0; i < 11; i++) {
+  //     randomDigits += random.nextInt(10).toString();
+  //   }
+
+  //   // 11자리 숫자를 정수로 변환하여 mod 7 계산
+  //   int checkDigit = int.parse(randomDigits) % 7;
+
+  //   // 11자리 + 체크디지트 반환
+  //   return randomDigits + checkDigit.toString();
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -314,37 +377,77 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CustomTextField(controller: _invcNoController, hintText: '송장번호'),
-            const SizedBox(height: 30),
-            _buildDropdownWithButton(),
-            const SizedBox(height: 10),
-            CustomTextField(
-              controller: _mngrNmController,
-              hintText: '배송 담당자',
-              enabled: _enabled,
+            _buildDropdownMenu(
+              map: _ownYnMap,
+              selectedValue: _selectedOwnYn,
+              hint: '배송여부',
+              onChanged: (val) {
+                setState(() {
+                  _selectedOwnYn = val;
+
+                  // 공통 초기화
+                  _deliFeeController.clear();
+                  _mngrNmController.clear();
+                  _mngrPhoneController.clear();
+
+                  // 업체배송으로 변경 시
+                  if (_selectedOwnYn == 'N') {
+                    // 업체배송 관련 필드 초기화
+                    _selecteDeliCom = null;
+                    // 자체배송 관련 필드 초기화
+                    _selectedOwnDeliComKey =
+                        _deliComList.first['deliComId'] as String;
+                    _carNoController.clear();
+                  }
+                  // 자체배송으로 변경 시
+                  else if (_selectedOwnYn == 'Y') {
+                    // 업체배송 관련 필드 초기화
+                    _selecteDeliCom = null;
+                    // 자체배송 필드는 기본값으로 설정
+                    _selectedOwnDeliComKey =
+                        _deliComList.first['deliComId'] as String;
+                  }
+                });
+              },
             ),
-            const SizedBox(height: 10),
-            CustomTextField(
-              controller: _mngrPhoneController,
-              hintText: '담당자 전화번호',
-              enabled: _enabled,
-              inputFormatters: [PhoneNumberFormatter()],
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: 30),
-            _buildDatePicker(),
-            const SizedBox(height: 10),
-            CustomTextField(controller: _carNoController, hintText: '차량번호'),
-            const SizedBox(height: 10),
-            CustomTextField(
-              controller: _deliFeeController,
-              hintText: '배송비',
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                ThousandsFormatter(),
-              ],
-              keyboardType: TextInputType.number,
-            ),
+            if (_selectedOwnYn == 'Y') ...[
+              SizedBox(height: 10),
+              CustomTextField(
+                controller: _invcNoController,
+                hintText: '운송장번호',
+                enabled: _selectedOwnYn != 'N',
+              ),
+              const SizedBox(height: 10),
+              _buildDatePicker(),
+            ],
+
+            if (_selectedOwnYn != null) ...[
+              const SizedBox(height: 30),
+              const Text(
+                '배송정보',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+            ],
+            if (_selectedOwnYn == 'Y')
+              _buildOwnDeliverySection()
+            else if (_selectedOwnYn == 'N')
+              _buildThirdPartyDeliverySection()
+            else
+              ...[],
+            if (_selectedOwnYn != null) ...[
+              const SizedBox(height: 10),
+              CustomTextField(
+                controller: _deliFeeController,
+                enabled: _selectedOwnYn == 'Y',
+                hintText: '배송비',
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  ThousandsFormatter(),
+                ],
+                keyboardType: TextInputType.number,
+              ),
+            ],
             const SizedBox(height: 30),
             const Text(
               '출발',
@@ -423,6 +526,100 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
     );
   }
 
+  Widget _buildThirdPartyDeliverySection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildDropdownMenu(
+          map: _deliComMap,
+          selectedValue: _selecteDeliCom,
+          hint: '택배업체',
+          onChanged: (val) {
+            setState(() {
+              _selecteDeliCom = val;
+              _deliFeeController.text = formatCurrency(2500);
+              final deliComNm = _deliComMap.entries
+                  .where((entry) => entry.value == val)
+                  .first
+                  .key;
+
+              final deliTel = _telMap[val];
+              _mngrNmController.text = deliComNm;
+              _mngrPhoneController.text = deliTel ?? '';
+            });
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOwnDeliverySection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildDropdownWithButton(),
+        const SizedBox(height: 10),
+        CustomTextField(
+          controller: _mngrNmController,
+          hintText: '배송 담당자',
+          enabled: _enabled,
+        ),
+        const SizedBox(height: 10),
+        CustomTextField(
+          controller: _mngrPhoneController,
+          hintText: '담당자 전화번호',
+          enabled: _enabled,
+          inputFormatters: [PhoneNumberFormatter()],
+          keyboardType: TextInputType.number,
+        ),
+        const SizedBox(height: 10),
+        CustomTextField(controller: _carNoController, hintText: '차량번호'),
+      ],
+    );
+  }
+
+  Widget _buildDropdownMenu<T>({
+    required Map<String, T> map,
+    T? selectedValue,
+    String? hint,
+    Function(T? val)? onChanged,
+  }) {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey),
+      ),
+      child: DropdownButtonFormField<T>(
+        decoration: const InputDecoration(
+          border: InputBorder.none,
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(vertical: 12),
+        ),
+        dropdownColor: Colors.white,
+        value: selectedValue,
+        isExpanded: true,
+        hint: hint != null ? Text(hint) : null,
+        items: map.entries
+            .map(
+              (e) => DropdownMenuItem<T>(
+                value: e.value, // value를 실제 값으로
+                child: Text(e.key), // key를 표시 텍스트로
+              ),
+            )
+            .toList(),
+        onChanged:
+            onChanged ??
+            (val) {
+              setState(() {
+                selectedValue = val;
+              });
+            },
+      ),
+    );
+  }
+
   Container _buildDatePicker() {
     return Container(
       height: 48,
@@ -463,7 +660,7 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
                 contentPadding: EdgeInsets.symmetric(vertical: 12),
               ),
               dropdownColor: Colors.white,
-              value: _selectedDeliComKey,
+              value: _selectedOwnDeliComKey,
               isExpanded: true,
               items: _deliComList.map((com) {
                 return DropdownMenuItem<String>(
@@ -473,7 +670,7 @@ class _RegDeli1ScreenState extends State<RegDeli1Screen> {
               }).toList(),
               onChanged: (newKey) {
                 setState(() {
-                  _selectedDeliComKey = newKey;
+                  _selectedOwnDeliComKey = newKey;
                   final selectedDeliCom = _deliComList
                       .where((d) => d['deliComId'] == newKey)
                       .first;
